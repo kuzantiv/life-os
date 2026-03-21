@@ -2,6 +2,14 @@ import logging
 import asyncio
 import sys
 import os
+from pathlib import Path
+
+env_path = Path(__file__).resolve().parent.parent.parent / ".env"
+if env_path.exists():
+    for line in env_path.read_text().splitlines():
+        if "=" in line and not line.startswith("#"):
+            key, value = line.split("=", 1)
+            os.environ[key.strip()] = value.strip()
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "myproject.settings")
