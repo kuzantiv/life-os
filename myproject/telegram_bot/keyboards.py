@@ -49,3 +49,13 @@ def get_payment_keyboard() -> InlineKeyboardMarkup:
             [InlineKeyboardButton(text="💳 Карта", callback_data="pay_карта")],
         ]
     )
+
+
+def get_confirm_keyboard() -> ReplyKeyboardMarkup:
+    return ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(text="✅ Подтвердить")],
+            [KeyboardButton(text="❌ Отмена")],
+        ],
+        resize_keyboard=True,
+    )

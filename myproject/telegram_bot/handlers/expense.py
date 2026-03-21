@@ -87,6 +87,9 @@ async def handle_expense_text(message: Message, state: FSMContext):
     if not await check_registration(message):
         return
 
+    if not message.text:
+        return
+
     parsed = parse_expense_text(message.text)
 
     if not parsed:
@@ -103,6 +106,9 @@ async def process_amount_input(message: Message, state: FSMContext):
 
 @router.message(ExpenseState.waiting_for_amount)
 async def handle_amount(message: Message, state: FSMContext):
+    if not message.text:
+        return
+
     parsed = parse_expense_text(message.text)
 
     if not parsed:
