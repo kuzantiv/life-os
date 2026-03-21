@@ -1,0 +1,17 @@
+from django.urls import path
+from . import views
+
+
+urlpatterns = [
+    path('', views.expense_list, name='expense_list'),
+    path('add/', views.add_expense, name='add_expense'),
+    path('edit/<int:pk>/', views.edit_expense, name='edit_expense'),
+    path('delete/<int:pk>/', views.delete_expense, name='delete_expense'),
+    path('stats/', views.stats_view, name='expense_stats'),
+    path('register/', views.register, name='register'),  # ← добавляем
+    # Управление тегами
+    path('tags/', views.tag_list, name='tag_list'),
+    path('tags/add/', views.add_tag, name='add_tag'),
+    path('tags/edit/<int:tag_id>/', views.edit_tag, name='edit_tag'),
+    path('tags/delete/<int:tag_id>/', views.delete_tag, name='delete_tag'),
+]

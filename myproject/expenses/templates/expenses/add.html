@@ -1,0 +1,66 @@
+{% extends 'expenses/base.html' %}
+
+{% block title %}Добавить расход{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h4>Добавить новый расход</h4>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label class="form-label">{{ form.item.label }}</label>
+                        {{ form.item }}
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col">
+                            <label class="form-label">{{ form.amount.label }}</label>
+                            {{ form.amount }}
+                        </div>
+                        <div class="col">
+                            <label class="form-label">{{ form.cashback.label }}</label>
+                            {{ form.cashback }}
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col">
+                            <label class="form-label">{{ form.category.label }}</label>
+                            {{ form.category }}
+                        </div>
+                        <div class="col">
+                            <label class="form-label">{{ form.date.label }}</label>
+                            {{ form.date }}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Теги</label>
+                        <select name="tags" class="form-control" multiple style="height: 120px;">
+                            {% for tag in tags %}
+                                <option value="{{ tag.id }}"
+                                        {% if tag in expense.tags.all %}selected{% endif %}>
+                                    {{ tag.name }}
+                                </option>
+                            {% empty %}
+                                <option disabled>Тегов пока нет</option>
+                            {% endfor %}
+                        </select>
+                        <small class="form-text">Зажмите Ctrl (Cmd на Mac) для выбора нескольких тегов</small>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'expense_list' %}" class="btn btn-secondary">Назад</a>
+                        <button type="submit" class="btn btn-primary">Сохранить</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

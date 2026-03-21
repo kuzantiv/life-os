@@ -1,0 +1,36 @@
+{% extends 'expenses/base.html' %}
+
+{% block title %}Добавить тег{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h4>➕ Добавить новый тег</h4>
+            </div>
+            <div class="card-body">
+                <form method="post" action="{% url 'add_tag' %}">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Название тега</label>
+                        <input type="text" name="name" class="form-control" placeholder="Например: Рестораны" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Цвет</label>
+                        <input type="color" name="color" class="form-control form-control-color" value="#6c757d">
+                        <div class="form-text">Выберите цвет для визуального выделения</div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-success">Создать тег</button>
+                        <a href="{% url 'tag_list' %}" class="btn btn-secondary">Отмена</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

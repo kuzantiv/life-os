@@ -1,0 +1,129 @@
+{% extends 'expenses/base.html' %}
+
+{% block title %}Мои расходы{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="stat-card total-spent">
+            <h5>Всего потрачено</h5>
+            <h2>{{ total_spent|floatformat:2 }} ₽</h2>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card total-cashback">
+            <h5>Кэшбек</h5>
+            <h2>{{ total_cashback|floatformat:2 }} ₽</h2>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card net-spent">
+            <h5>Чистые расходы</h5>
+            <h2>{{ net_spent|floatformat:2 }} ₽</h2>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4>Последние расходы</h4>
+                <a href="{% url 'add_expense' %}" class="btn btn-primary">+ Добавить</a>
+            </div>
+            <div class="card-body">
+                {% if expenses %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Дата</th>
+                                    <th>Что куплено</th>
+                                    <th>Категория</th>
+                                    <th>Стоимость</th>
+                                    <th>Кэшбек</th>
+                                    <th>Чистая</th>
+                                    <th>Действия</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for expense in expenses %}
+                                <tr>
+                                    <td>{{ expense.date|date:"d.m.Y" }}</td>
+                                    <td>{{ expense.item }}</td>
+                                    <td>
+                                        <span class="category-badge {{ expense.category }}">
+                                            {{ expense.get_category_display }}
+                                        </span>
+                                        {% for tag in expense.tags.all %}
+                                            <span class="badge" style="background: {{ tag.color }}; margin-left: 2px;">
+                                                {{ tag.name }}
+                                            </span>
+                                        {% endfor %}
+                                    </td>
+                                    <td>{{ expense.amount }} ₽</td>
+                                    <td class="text-success">{{ expense.cashback }} ₽</td>
+                                    <td><strong>{{ expense.net_amount }} ₽</strong></td>
+                                    <td>
+                                        <a href="{% url 'edit_expense' expense.pk %}" class="btn btn-sm btn-warning">✏️</a>
+                                        <a href="{% url 'delete_expense' expense.pk %}" class="btn btn-sm btn-danger">🗑️</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-center">У вас еще нет расходов. <a href="{% url 'add_expense' %}">Добавьте первый!</a></p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h4>По категориям</h4>
+            </div>
+            <div class="card-body">
+                {% for cat in by_category %}
+                <div class="mb-2">
+                    <div class="d-flex justify-content-between">
+                        <span>{{ cat.category|title }}</span>
+                        <span>{{ cat.total|floatformat:2 }} ₽</span>
+                    </div>
+                    <div class="progress" style="height: 5px;">
+                        <div class="progress-bar" style="width: {% widthratio cat.total total_spent 100 %}%"></div>
+                    </div>
+                </div>
+                {% empty %}
+                    <p>Нет данных</p>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <h4>Быстрый ввод</h4>
+            </div>
+            <div class="card-body">
+                <form method="post" action="{% url 'add_expense' %}">
+                    {% csrf_token %}
+                    <div class="mb-2">
+                        <input type="text" name="item" class="form-control" placeholder="Что куплено?" required>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col">
+                            <input type="number" step="0.01" name="amount" class="form-control" placeholder="Сумма" required>
+                        </div>
+                        <div class="col">
+                            <input type="number" step="0.01" name="cashback" class="form-control" placeholder="Кэшбек">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Добавить</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

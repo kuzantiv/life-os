@@ -1,0 +1,90 @@
+{% extends 'expenses/base.html' %}
+
+{% block title %}Статистика{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h2>📊 Статистика расходов</h2>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h1 class="display-4 text-danger">{{ total_spent|floatformat:2 }} ₽</h1>
+                <p class="card-text">Всего потрачено</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h1 class="display-4 text-success">{{ total_cashback|floatformat:2 }} ₽</h1>
+                <p class="card-text">Кэшбек получен</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h1 class="display-4 text-primary">{{ net_spent|floatformat:2 }} ₽</h1>
+                <p class="card-text">Чистые расходы</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h4>Ежемесячная статистика</h4>
+            </div>
+            <div class="card-body">
+                {% if monthly_stats %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Месяц</th>
+                                <th>Потрачено</th>
+                                <th>Кэшбек</th>
+                                <th>Чистые расходы</th>
+                                <th>Эффективность кэшбека</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for month in monthly_stats %}
+                            <tr>
+                                <td>{{ month.month }}</td>
+                                <td>{{ month.monthly_spent|floatformat:2 }} ₽</td>
+                                <td>{{ month.monthly_cashback|floatformat:2 }} ₽</td>
+                                <td>{{ month.monthly_spent|add:month.monthly_cashback|floatformat:2 }} ₽</td>
+                                <td>
+                                    {% if month.monthly_spent > 0 %}
+                                        {% widthratio month.monthly_cashback month.monthly_spent 100 %}%
+                                    {% else %}
+                                        0%
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                    <p class="text-center">Нет данных для отображения</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-12 text-center">
+        <a href="{% url 'expense_list' %}" class="btn btn-primary">Вернуться к расходам</a>
+    </div>
+</div>
+{% endblock %}

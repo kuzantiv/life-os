@@ -1,0 +1,106 @@
+{% extends 'expenses/base.html' %}
+
+{% block title %}Управление тегами{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2>🏷️ Управление тегами</h2>
+            <p class="text-muted">Создавайте и редактируйте теги для категоризации расходов</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{% url 'add_tag' %}" class="btn btn-success">
+                <i class="bi bi-plus-circle"></i> Добавить тег
+            </a>
+            <a href="{% url 'expense_list' %}" class="btn btn-secondary">
+                ← Назад к расходам
+            </a>
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Список тегов</h5>
+                </div>
+                <div class="card-body">
+                    {% if tags %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Тег</th>
+                                        <th>Цвет</th>
+                                        <th>Используется</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for tag in tags %}
+                                    <tr>
+                                        <td>
+                                            <span class="badge" style="background: {{ tag.color }}; color: white; padding: 8px 12px;">
+                                                {{ tag.name }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <input type="color" value="{{ tag.color }}" disabled style="width: 50px; height: 30px;">
+                                            <code class="ms-2">{{ tag.color }}</code>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-info">{{ tag.expense_set.count }}</span>
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'edit_tag' tag.id %}" class="btn btn-sm btn-warning">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <a href="{% url 'delete_tag' tag.id %}" class="btn btn-sm btn-danger">
+                                                <i class="bi bi-trash"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-info">
+                            Тегов пока нет. <a href="{% url 'add_tag' %}">Добавьте первый тег</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Быстрый ввод</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" action="{% url 'add_tag' %}">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label">Название тега</label>
+                            <input type="text" name="name" class="form-control" placeholder="Например: Еда" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Цвет</label>
+                            <input type="color" name="color" class="form-control form-control-color" value="#6c757d" title="Выберите цвет">
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Добавить</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

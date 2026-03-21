@@ -1,0 +1,42 @@
+{% extends 'expenses/base.html' %}
+
+{% block title %}Редактировать тег{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-warning">
+                <h4>✏️ Редактировать тег</h4>
+            </div>
+            <div class="card-body">
+                <form method="post" action="{% url 'edit_tag' tag.id %}">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Текущий тег:</label>
+                        <div class="p-2 mb-3 rounded" style="background: {{ tag.color }}; color: white;">
+                            {{ tag.name }}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Новое название</label>
+                        <input type="text" name="name" class="form-control" value="{{ tag.name }}" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Новый цвет</label>
+                        <input type="color" name="color" class="form-control form-control-color" value="{{ tag.color }}">
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-warning">Сохранить изменения</button>
+                        <a href="{% url 'tag_list' %}" class="btn btn-secondary">Отмена</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
