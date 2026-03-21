@@ -1,0 +1,72 @@
+{% extends "expenses/base.html" %}
+
+{% block title %}Профиль - Трекер расходов{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-person-circle"></i> Профиль пользователя</h4>
+            </div>
+            <div class="card-body">
+                <div class="mb-4">
+                    <h5>👤 Информация</h5>
+                    <table class="table">
+                        <tr>
+                            <th>Имя пользователя:</th>
+                            <td>{{ user.username }}</td>
+                        </tr>
+                        <tr>
+                            <th>Email:</th>
+                            <td>{{ user.email|default:"Не указан" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Дата регистрации:</th>
+                            <td>{{ user.date_joined|date:"d.m.Y H:i" }}</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <hr>
+
+                <div class="mb-4">
+                    <h5><i class="bi bi-telegram"></i> Telegram</h5>
+                    {% if telegram_user %}
+                        <div class="alert alert-success">
+                            <i class="bi bi-check-circle"></i> Telegram аккаунт привязан
+                        </div>
+                        <p><strong>Chat ID:</strong> {{ telegram_user.chat_id }}</p>
+                        <p><strong>Код привязки:</strong> <code>{{ telegram_user.link_code }}</code></p>
+                    {% else %}
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle"></i> Telegram не привязан
+                        </div>
+                        <p>Для привязки Telegram бота используйте код ниже:</p>
+                        <div class="input-group mb-3">
+                            <input type="text" class="form-control" id="linkCode" value="{{ link_code }}" readonly>
+                            <button class="btn btn-outline-secondary" type="button" onclick="copyCode()">
+                                <i class="bi bi-clipboard"></i> Копировать
+                            </button>
+                        </div>
+                        <p class="text-muted small">
+                            1. Откройте бота @kuzantiv_bot в Telegram<br>
+                            2. Нажмите /start<br>
+                            3. Введите код: <code>{{ link_code }}</code>
+                        </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function copyCode() {
+    const code = document.getElementById('linkCode');
+    code.select();
+    document.execCommand('copy');
+    alert('Код скопирован!');
+}
+</script>
+{% endblock %}
