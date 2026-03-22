@@ -1,6 +1,8 @@
 from django.contrib.auth import login, authenticate
 from django.contrib.auth.decorators import login_required
 from django.db.models import Sum
+from django.http import JsonResponse
+from datetime import datetime, timedelta
 
 from .forms import ExpenseForm, RegistrationForm
 from .models import Expense
@@ -249,4 +251,104 @@ def profile_view(request):
             "telegram_user": telegram_user,
             "link_code": link_code,
         },
+    )
+
+
+def get_date_range(period, date_from=None, date_to=None):
+    today = datetime.now().date()
+
+    if period == "today":
+        return today, today
+    elif period == "week":
+        start = today - timedelta(days=today.weekday())
+        return start, today
+    elif period == "month":
+        start = today.replace(day=1)
+        return start, today
+    elif period == "year":
+        start = today.replace(month=1, day=1)
+        return start, today
+    elif period == "custom" and date_from and date_to:
+        return date_from, date_to
+    else:
+        return None, None
+
+
+@login_required
+def stats_api(request):
+    period = request.GET.get("period", "all")
+    category = request.GET.get("category", "")
+    payment = request.GET.get("payment", "")
+    date_from_str = request.GET.get("date_from", "")
+    date_to_str = request.GET.get("date_to", "")
+
+    expenses = Expense.objects.filter(user=request.user)
+
+    if period != "all":
+        if period == "custom":
+            if date_from_str and date_to_str:
+                date_from = datetime.strptime(date_from_str, "%Y-%m-%d").date()
+                date_to = datetime.strptime(date_to_str, "%Y-%m-%d").date()
+            else:
+                date_from, date_to = None, None
+        else:
+            date_from, date_to = get_date_range(period)
+
+        if date_from and date_to:
+            expenses = expenses.filter(date__gte=date_from, date__lte=date_to)
+
+    if category:
+        expenses = expenses.filter(category=category)
+
+    if payment:
+        expenses = expenses.filter(payment_method=payment)
+
+    total_spent = expenses.aggregate(total=Sum("amount"))["total"] or 0
+    total_cashback = expenses.aggregate(total=Sum("cashback"))["total"] or 0
+
+    by_category = (
+        expenses.values("category").annotate(total=Sum("amount")).order_by("-total")
+    )
+
+    by_day = (
+        expenses.extra({"date": "strftime('%%Y-%%m-%%d', date)"})
+        .values("date")
+        .annotate(total=Sum("amount"))
+        .order_by("date")
+    )
+
+    by_month = (
+        expenses.extra({"month": "strftime('%%Y-%%m', date)"})
+        .values("month")
+        .annotate(spent=Sum("amount"), cashback=Sum("cashback"))
+        .order_by("month")
+    )
+
+    expense_list = expenses.order_by("-date").values(
+        "date", "item", "category", "amount", "cashback", "payment_method"
+    )
+
+    return JsonResponse(
+        {
+            "total_spent": float(total_spent),
+            "total_cashback": float(total_cashback),
+            "net_spent": float(total_spent - total_cashback),
+            "expense_count": expenses.count(),
+            "by_category": list(by_category),
+            "by_day": list(by_day),
+            "by_month": list(by_month),
+            "expenses": [
+                {
+                    "date": e["date"].strftime("%d.%m.%Y")
+                    if hasattr(e["date"], "strftime")
+                    else str(e["date"]),
+                    "item": e["item"],
+                    "category": e["category"],
+                    "amount": float(e["amount"]),
+                    "cashback": float(e["cashback"]) if e["cashback"] else 0,
+                    "payment_method": e.get("payment_method", ""),
+                }
+                for e in expense_list[:50]
+            ],
+        }
     )

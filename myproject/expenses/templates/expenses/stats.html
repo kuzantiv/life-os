@@ -9,28 +9,122 @@
     </div>
 </div>
 
-<div class="row">
-    <div class="col-md-4">
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-funnel"></i> Фильтры</h5>
+            </div>
+            <div class="card-body">
+                <form id="filterForm" class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Период</label>
+                        <select class="form-select" id="period" name="period">
+                            <option value="today">Сегодня</option>
+                            <option value="week" selected>Эта неделя</option>
+                            <option value="month">Этот месяц</option>
+                            <option value="year">Этот год</option>
+                            <option value="all">Всё время</option>
+                            <option value="custom">Выбрать даты</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3" id="customDates" style="display: none;">
+                        <label class="form-label">Дата начала</label>
+                        <input type="date" class="form-control" id="dateFrom" name="date_from">
+                    </div>
+                    <div class="col-md-3" id="customDatesEnd" style="display: none;">
+                        <label class="form-label">Дата окончания</label>
+                        <input type="date" class="form-control" id="dateTo" name="date_to">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Категория</label>
+                        <select class="form-select" id="category" name="category">
+                            <option value="">Все категории</option>
+                            <option value="food">🍔 Еда</option>
+                            <option value="transport">🚗 Транспорт</option>
+                            <option value="entertainment">🎬 Развлечения</option>
+                            <option value="health">💊 Здоровье</option>
+                            <option value="shopping">🛒 Покупки</option>
+                            <option value="bills">📄 Счета</option>
+                            <option value="bad_habits">🚬 Вредные привычки</option>
+                            <option value="other">📦 Другое</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Метод оплаты</label>
+                        <select class="form-select" id="payment" name="payment">
+                            <option value="">Все</option>
+                            <option value="наличные">💵 Наличные</option>
+                            <option value="карта">💳 Карта</option>
+                        </select>
+                    </div>
+                    <div class="col-md-12 mt-3">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search"></i> Применить
+                        </button>
+                        <button type="reset" class="btn btn-secondary">
+                            <i class="bi bi-arrow-counterclockwise"></i> Сбросить
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3">
         <div class="card text-center">
             <div class="card-body">
-                <h1 class="display-4 text-danger">{{ total_spent|floatformat:2 }} ₽</h1>
+                <h3 class="text-danger" id="totalSpent">0 ₽</h3>
                 <p class="card-text">Всего потрачено</p>
             </div>
         </div>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-3">
         <div class="card text-center">
             <div class="card-body">
-                <h1 class="display-4 text-success">{{ total_cashback|floatformat:2 }} ₽</h1>
-                <p class="card-text">Кэшбек получен</p>
+                <h3 class="text-success" id="totalCashback">0 ₽</h3>
+                <p class="card-text">Кэшбек</p>
             </div>
         </div>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-3">
         <div class="card text-center">
             <div class="card-body">
-                <h1 class="display-4 text-primary">{{ net_spent|floatformat:2 }} ₽</h1>
+                <h3 class="text-primary" id="netSpent">0 ₽</h3>
                 <p class="card-text">Чистые расходы</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-warning" id="expenseCount">0</h3>
+                <p class="card-text">Кол-во расходов</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-pie-chart"></i> По категориям</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-graph-up"></i> По дням</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="dailyChart"></canvas>
             </div>
         </div>
     </div>
@@ -40,51 +134,268 @@
     <div class="col-md-12">
         <div class="card">
             <div class="card-header">
-                <h4>Ежемесячная статистика</h4>
+                <h5><i class="bi bi-bar-chart"></i> По месяцам</h5>
             </div>
             <div class="card-body">
-                {% if monthly_stats %}
-                <div class="table-responsive">
-                    <table class="table table-striped">
-                        <thead>
-                            <tr>
-                                <th>Месяц</th>
-                                <th>Потрачено</th>
-                                <th>Кэшбек</th>
-                                <th>Чистые расходы</th>
-                                <th>Эффективность кэшбека</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for month in monthly_stats %}
-                            <tr>
-                                <td>{{ month.month }}</td>
-                                <td>{{ month.monthly_spent|floatformat:2 }} ₽</td>
-                                <td>{{ month.monthly_cashback|floatformat:2 }} ₽</td>
-                                <td>{{ month.monthly_spent|add:month.monthly_cashback|floatformat:2 }} ₽</td>
-                                <td>
-                                    {% if month.monthly_spent > 0 %}
-                                        {% widthratio month.monthly_cashback month.monthly_spent 100 %}%
-                                    {% else %}
-                                        0%
-                                    {% endif %}
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-                {% else %}
-                    <p class="text-center">Нет данных для отображения</p>
-                {% endif %}
+                <canvas id="monthlyChart"></canvas>
             </div>
         </div>
     </div>
 </div>
 
 <div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-list-check"></i> Детализация расходов</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped" id="expensesTable">
+                        <thead>
+                            <tr>
+                                <th>Дата</th>
+                                <th>Описание</th>
+                                <th>Категория</th>
+                                <th>Сумма</th>
+                                <th>Кэшбек</th>
+                                <th>Оплата</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expensesBody">
+                            <tr><td colspan="6" class="text-center">Загрузка...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4 mb-4">
     <div class="col-md-12 text-center">
         <a href="{% url 'expense_list' %}" class="btn btn-primary">Вернуться к расходам</a>
     </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const categoryColors = {
+    'food': '#FF6B6B',
+    'transport': '#4ECDC4',
+    'entertainment': '#EF476F',
+    'health': '#118AB2',
+    'shopping': '#FFD166',
+    'bills': '#06D6A0',
+    'bad_habits': '#B31217',
+    'other': '#8A8A8A'
+};
+
+const categoryLabels = {
+    'food': '🍔 Еда',
+    'transport': '🚗 Транспорт',
+    'entertainment': '🎬 Развлечения',
+    'health': '💊 Здоровье',
+    'shopping': '🛒 Покупки',
+    'bills': '📄 Счета',
+    'bad_habits': '🚬 Вредные привычки',
+    'other': '📦 Другое'
+};
+
+let categoryChart, dailyChart, monthlyChart;
+
+function getFilterParams() {
+    return {
+        period: document.getElementById('period').value,
+        date_from: document.getElementById('dateFrom').value,
+        date_to: document.getElementById('dateTo').value,
+        category: document.getElementById('category').value,
+        payment: document.getElementById('payment').value
+    };
+}
+
+async function loadStats() {
+    const params = getFilterParams();
+    const queryString = new URLSearchParams(params).toString();
+    
+    try {
+        const response = await fetch(`/expenses/api/stats/?${queryString}`);
+        const data = await response.json();
+        updateStats(data);
+    } catch (error) {
+        console.error('Error loading stats:', error);
+    }
+}
+
+function updateStats(data) {
+    document.getElementById('totalSpent').textContent = data.total_spent.toFixed(2) + ' ₽';
+    document.getElementById('totalCashback').textContent = data.total_cashback.toFixed(2) + ' ₽';
+    document.getElementById('netSpent').textContent = data.net_spent.toFixed(2) + ' ₽';
+    document.getElementById('expenseCount').textContent = data.expense_count;
+    
+    updateCategoryChart(data.by_category);
+    updateDailyChart(data.by_day);
+    updateMonthlyChart(data.by_month);
+    updateExpensesTable(data.expenses);
+}
+
+function updateCategoryChart(data) {
+    const ctx = document.getElementById('categoryChart').getContext('2d');
+    
+    if (categoryChart) categoryChart.destroy();
+    
+    const labels = data.map(d => categoryLabels[d.category] || d.category);
+    const values = data.map(d => parseFloat(d.total));
+    const colors = data.map(d => categoryColors[d.category] || '#8A8A8A');
+    
+    categoryChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: labels,
+            datasets: [{
+                data: values,
+                backgroundColor: colors,
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom' },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const percentage = ((context.raw / total) * 100).toFixed(1);
+                            return `${context.label}: ${context.raw.toFixed(2)} ₽ (${percentage}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function updateDailyChart(data) {
+    const ctx = document.getElementById('dailyChart').getContext('2d');
+    
+    if (dailyChart) dailyChart.destroy();
+    
+    const labels = data.map(d => d.date);
+    const values = data.map(d => parseFloat(d.total));
+    
+    dailyChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Расходы',
+                data: values,
+                borderColor: '#118AB2',
+                backgroundColor: 'rgba(17, 138, 178, 0.1)',
+                fill: true,
+                tension: 0.3
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: { beginAtZero: true }
+            }
+        }
+    });
+}
+
+function updateMonthlyChart(data) {
+    const ctx = document.getElementById('monthlyChart').getContext('2d');
+    
+    if (monthlyChart) monthlyChart.destroy();
+    
+    const labels = data.map(d => d.month);
+    const spent = data.map(d => parseFloat(d.spent));
+    const cashback = data.map(d => parseFloat(d.cashback));
+    
+    monthlyChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Расходы',
+                    data: spent,
+                    backgroundColor: '#EF476F'
+                },
+                {
+                    label: 'Кэшбек',
+                    data: cashback,
+                    backgroundColor: '#06D6A0'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom' }
+            },
+            scales: {
+                y: { beginAtZero: true }
+            }
+        }
+    });
+}
+
+function updateExpensesTable(expenses) {
+    const tbody = document.getElementById('expensesBody');
+    
+    if (expenses.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center">Нет расходов за выбранный период</td></tr>';
+        return;
+    }
+    
+    tbody.innerHTML = expenses.map(e => `
+        <tr>
+            <td>${e.date}</td>
+            <td>${e.item}</td>
+            <td><span class="category-badge ${e.category}">${categoryLabels[e.category] || e.category}</span></td>
+            <td class="text-danger">${parseFloat(e.amount).toFixed(2)} ₽</td>
+            <td class="text-success">${parseFloat(e.cashback || 0).toFixed(2)} ₽</td>
+            <td>${e.payment_method || '-'}</td>
+        </tr>
+    `).join('');
+}
+
+document.getElementById('period').addEventListener('change', function() {
+    const customDates = document.getElementById('customDates');
+    const customDatesEnd = document.getElementById('customDatesEnd');
+    
+    if (this.value === 'custom') {
+        customDates.style.display = 'block';
+        customDatesEnd.style.display = 'block';
+    } else {
+        customDates.style.display = 'none';
+        customDatesEnd.style.display = 'none';
+    }
+});
+
+document.getElementById('filterForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    loadStats();
+});
+
+document.getElementById('filterForm').addEventListener('reset', function() {
+    setTimeout(() => {
+        document.getElementById('customDates').style.display = 'none';
+        document.getElementById('customDatesEnd').style.display = 'none';
+        loadStats();
+    }, 0);
+});
+
+document.addEventListener('DOMContentLoaded', loadStats);
+</script>
 {% endblock %}
