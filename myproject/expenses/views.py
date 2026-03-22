@@ -64,12 +64,22 @@ def add_expense(request):
 @login_required
 def edit_expense(request, pk):
     expense = get_object_or_404(Expense, pk=pk, user=request.user)
-    tags = Tag.objects.all()  # получаем все теги
+    tags = Tag.objects.all()
 
     if request.method == "POST":
         form = ExpenseForm(request.POST, instance=expense)
         if form.is_valid():
-            form.save()
+            expense = form.save()
+
+            new_tags = request.POST.getlist("new_tags")
+            for tag_data in new_tags:
+                if "|" in tag_data:
+                    name, color = tag_data.split("|", 1)
+                    tag, _ = Tag.objects.get_or_create(
+                        name=name.strip(), defaults={"color": color.strip()}
+                    )
+                    expense.tags.add(tag)
+
             messages.success(request, "Расход обновлен!")
             return redirect("expense_list")
     else:
@@ -81,7 +91,7 @@ def edit_expense(request, pk):
         {
             "form": form,
             "expense": expense,
-            "tags": tags,  # передаем теги
+            "tags": tags,
         },
     )
 
