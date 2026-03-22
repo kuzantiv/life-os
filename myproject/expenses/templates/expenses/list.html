@@ -43,6 +43,7 @@
                                     <th>Стоимость</th>
                                     <th>Кэшбек</th>
                                     <th>Чистая</th>
+                                    <th>Оплата</th>
                                     <th>Действия</th>
                                 </tr>
                             </thead>
@@ -64,6 +65,11 @@
                                     <td>{{ expense.amount }} ₽</td>
                                     <td class="text-success">{{ expense.cashback }} ₽</td>
                                     <td><strong>{{ expense.net_amount }} ₽</strong></td>
+                                    <td>
+                                        {% if expense.payment_method == 'карта' %}💳 Карта
+                                        {% elif expense.payment_method == 'наличные' %}💵 Наличные
+                                        {% else %}—{% endif %}
+                                    </td>
                                     <td>
                                         <a href="{% url 'edit_expense' expense.pk %}" class="btn btn-sm btn-warning">✏️</a>
                                         <a href="{% url 'delete_expense' expense.pk %}" class="btn btn-sm btn-danger">🗑️</a>
