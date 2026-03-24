@@ -15,4 +15,13 @@ urlpatterns = [
     path("tags/add/", views.add_tag, name="add_tag"),
     path("tags/edit/<int:tag_id>/", views.edit_tag, name="edit_tag"),
     path("tags/delete/<int:tag_id>/", views.delete_tag, name="delete_tag"),
+    # Test API
+    path(
+        "api/test/create-user/", views.api_create_test_user, name="api_create_test_user"
+    ),
+    path(
+        "api/test/create-expense/", views.api_create_expense, name="api_create_expense"
+    ),
+    path("api/test/expenses/", views.api_list_expenses, name="api_list_expenses"),
+    path("api/test/reset/", views.api_reset_db, name="api_reset_db"),
 ]

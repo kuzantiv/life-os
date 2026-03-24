@@ -2,10 +2,12 @@ from django.contrib.auth import login, authenticate
 from django.contrib.auth.decorators import login_required
 from django.db.models import Sum
 from django.http import JsonResponse
+from django.shortcuts import render, redirect
+from django.contrib import messages
 from datetime import datetime, timedelta
 
 from .forms import ExpenseForm, RegistrationForm
-from .models import Expense
+from .models import Expense, Tag
 
 
 @login_required
@@ -352,3 +354,123 @@ def stats_api(request):
             ],
         }
     )
+
+
+def api_create_test_user(request):
+    """Создать тестового пользователя admin/admin123"""
+    from django.contrib.auth.models import User
+
+    user, created = User.objects.get_or_create(
+        username="admin", defaults={"email": "admin@test.com"}
+    )
+    if created:
+        user.set_password("admin123")
+        user.save()
+
+    # Создаем тестовые теги
+    tags_data = [
+        ("Еда", "#FF6B6B"),
+        ("Транспорт", "#4ECDC4"),
+        ("Развлечения", "#EF476F"),
+        ("Покупки", "#FFD166"),
+        ("Счета", "#06D6A0"),
+    ]
+    for name, color in tags_data:
+        Tag.objects.get_or_create(name=name, defaults={"color": color})
+
+    return JsonResponse(
+        {
+            "success": True,
+            "username": user.username,
+            "password": "admin123",
+            "message": "Пользователь создан"
+            if created
+            else "Пользователь уже существует",
+        }
+    )
+
+
+def api_create_expense(request):
+    """Создать тестовый расход"""
+    from django.contrib.auth.models import User
+    from django.db import connection
+
+    # Проверяем есть ли пользователь
+    user = User.objects.filter(username="admin").first()
+    if not user:
+        return JsonResponse(
+            {
+                "success": False,
+                "error": "Сначала создайте пользователя: /api/test/create-user/",
+            }
+        )
+
+    # Проверяем есть ли теги
+    if not Tag.objects.exists():
+        return JsonResponse(
+            {
+                "success": False,
+                "error": "Сначала создайте пользователя для создания тегов",
+            }
+        )
+
+    expense = Expense.objects.create(
+        user=user,
+        item=request.GET.get("item", "Тестовый расход"),
+        amount=request.GET.get("amount", "100.00"),
+        cashback=request.GET.get("cashback", "0"),
+        category=request.GET.get("category", "food"),
+        payment_method=request.GET.get("payment", "карта"),
+    )
+
+    return JsonResponse(
+        {
+            "success": True,
+            "id": expense.id,
+            "item": expense.item,
+            "amount": float(expense.amount),
+        }
+    )
+
+
+def api_list_expenses(request):
+    """Список всех расходов"""
+    from django.contrib.auth.models import User
+
+    user = User.objects.filter(username="admin").first()
+    if not user:
+        return JsonResponse({"expenses": [], "message": "Нет пользователя"})
+
+    expenses = Expense.objects.filter(user=user).order_by("-date")[:20]
+
+    return JsonResponse(
+        {
+            "count": expenses.count(),
+            "expenses": [
+                {
+                    "id": e.id,
+                    "item": e.item,
+                    "amount": float(e.amount),
+                    "cashback": float(e.cashback) if e.cashback else 0,
+                    "category": e.category,
+                    "payment_method": e.payment_method,
+                    "date": e.date.strftime("%Y-%m-%d"),
+                }
+                for e in expenses
+            ],
+        }
+    )
+
+
+def api_reset_db(request):
+    """Сбросить базу данных"""
+    from django.core.management import call_command
+    import os
+
+    db_path = os.path.join(os.path.dirname(__file__), "..", "db.sqlite3")
+    if os.path.exists(db_path):
+        os.remove(db_path)
+
+    call_command("migrate", verbosity=0)
+
+    return JsonResponse({"success": True, "message": "База данных сброшена"})
