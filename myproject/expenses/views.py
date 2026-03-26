@@ -1,13 +1,145 @@
 from django.contrib.auth import login, authenticate
 from django.contrib.auth.decorators import login_required
 from django.db.models import Sum
+from django.db import models
 from django.http import JsonResponse
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from datetime import datetime, timedelta
 
-from .forms import ExpenseForm, RegistrationForm
-from .models import Expense, Tag
+from .forms import ExpenseForm, RegistrationForm, IncomeForm, IncomeSourceForm
+from .models import Expense, Tag, Income, IncomeSource
+
+
+DEFAULT_INCOME_SOURCES = [
+    ("💰 Зарплата", "#28a745"),
+    ("💵 Подработка", "#17a2b8"),
+    ("🎁 Подарок", "#ffc107"),
+    ("📈 Инвестиции", "#6c757d"),
+    ("🏠 Аренда", "#6610f2"),
+]
+
+
+def create_default_income_sources(user):
+    """Создать источники доходов по умолчанию"""
+    for name, color in DEFAULT_INCOME_SOURCES:
+        IncomeSource.objects.get_or_create(
+            user=user,
+            name=name.split()[0],
+            defaults={"icon": name.split()[0], "color": color},
+        )
+
+
+@login_required
+def income_list(request):
+    """Список доходов"""
+    incomes = Income.objects.filter(user=request.user).select_related("source")
+
+    total_income = incomes.aggregate(total=Sum("amount"))["total"] or 0
+
+    by_source = (
+        incomes.values("source__id", "source__name", "source__icon", "source__color")
+        .annotate(total=Sum("amount"))
+        .order_by("-total")
+    )
+
+    sources = IncomeSource.objects.filter(
+        models.Q(user=request.user) | models.Q(user__isnull=True)
+    ).distinct()
+
+    context = {
+        "incomes": incomes,
+        "total_income": total_income,
+        "by_source": by_source,
+        "form": IncomeForm(user=request.user),
+        "sources": sources,
+    }
+    return render(request, "expenses/income_list.html", context)
+
+
+@login_required
+def add_income(request):
+    """Добавить доход"""
+    if request.method == "POST":
+        form = IncomeForm(request.POST, user=request.user)
+        if form.is_valid():
+            income = form.save(commit=False)
+            income.user = request.user
+            income.save()
+            messages.success(request, "Доход успешно добавлен!")
+            return redirect("income_list")
+    else:
+        form = IncomeForm(user=request.user)
+
+    sources = IncomeSource.objects.filter(
+        models.Q(user=request.user) | models.Q(user__isnull=True)
+    ).distinct()
+
+    return render(
+        request,
+        "expenses/add_income.html",
+        {"form": form, "sources": sources},
+    )
+
+
+@login_required
+def edit_income(request, pk):
+    """Редактировать доход"""
+    income = get_object_or_404(Income, pk=pk, user=request.user)
+
+    if request.method == "POST":
+        form = IncomeForm(request.POST, instance=income, user=request.user)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Доход обновлен!")
+            return redirect("income_list")
+    else:
+        form = IncomeForm(instance=income, user=request.user)
+
+    sources = IncomeSource.objects.filter(
+        models.Q(user=request.user) | models.Q(user__isnull=True)
+    ).distinct()
+
+    return render(
+        request,
+        "expenses/edit_income.html",
+        {"form": form, "income": income, "sources": sources},
+    )
+
+
+@login_required
+def delete_income(request, pk):
+    """Удалить доход"""
+    income = get_object_or_404(Income, pk=pk, user=request.user)
+    if request.method == "POST":
+        income.delete()
+        messages.success(request, "Доход удален!")
+        return redirect("income_list")
+    return render(request, "expenses/delete_income.html", {"income": income})
+
+
+@login_required
+def income_source_list(request):
+    """Список источников доходов"""
+    sources = IncomeSource.objects.filter(user=request.user).order_by("name")
+    return render(request, "expenses/income_source_list.html", {"sources": sources})
+
+
+@login_required
+def add_income_source(request):
+    """Добавить источник дохода"""
+    if request.method == "POST":
+        form = IncomeSourceForm(request.POST)
+        if form.is_valid():
+            source = form.save(commit=False)
+            source.user = request.user
+            source.save()
+            messages.success(request, f'Источник "{source.name}" добавлен')
+            return redirect("income_source_list")
+    else:
+        form = IncomeSourceForm()
+
+    return render(request, "expenses/add_income_source.html", {"form": form})
 
 
 @login_required
@@ -137,6 +269,7 @@ def register(request):
         form = RegistrationForm(request.POST)
         if form.is_valid():
             user = form.save()
+            create_default_income_sources(user)
 
             # Автоматически входим после регистрации
             username = form.cleaned_data.get("username")

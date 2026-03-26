@@ -1,9 +1,9 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
+from django.db import models
 
-from .models import Expense
-from .models import Tag
+from .models import Expense, Tag, Income, IncomeSource
 
 
 class TagForm(forms.ModelForm):
@@ -19,6 +19,71 @@ class TagForm(forms.ModelForm):
             ),
         }
         labels = {"name": "Название тега", "color": "Цвет"}
+
+
+class IncomeSourceForm(forms.ModelForm):
+    class Meta:
+        model = IncomeSource
+        fields = ["name", "icon", "color"]
+        widgets = {
+            "name": forms.TextInput(
+                attrs={"class": "form-control", "placeholder": "Название источника"}
+            ),
+            "icon": forms.TextInput(
+                attrs={"class": "form-control", "placeholder": "💰", "maxlength": 20}
+            ),
+            "color": forms.TextInput(
+                attrs={"type": "color", "class": "form-control form-control-color"}
+            ),
+        }
+        labels = {"name": "Название", "icon": "Иконка", "color": "Цвет"}
+
+
+class IncomeForm(forms.ModelForm):
+    class Meta:
+        model = Income
+        fields = [
+            "amount",
+            "source",
+            "date",
+            "payment_method",
+            "description",
+            "project",
+        ]
+        widgets = {
+            "date": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+            "amount": forms.NumberInput(
+                attrs={"class": "form-control", "step": "0.01", "placeholder": "0.00"}
+            ),
+            "source": forms.Select(attrs={"class": "form-control"}),
+            "payment_method": forms.Select(attrs={"class": "form-control"}),
+            "description": forms.Textarea(
+                attrs={
+                    "class": "form-control",
+                    "rows": 2,
+                    "placeholder": "Описание/заметка",
+                }
+            ),
+            "project": forms.TextInput(
+                attrs={"class": "form-control", "placeholder": "Проект/клиент"}
+            ),
+        }
+        labels = {
+            "amount": "Сумма (₽)",
+            "source": "Источник",
+            "date": "Дата получения",
+            "payment_method": "Способ получения",
+            "description": "Описание/заметка",
+            "project": "Проект/клиент",
+        }
+
+    def __init__(self, *args, **kwargs):
+        user = kwargs.pop("user", None)
+        super().__init__(*args, **kwargs)
+        if user:
+            self.fields["source"].queryset = IncomeSource.objects.filter(
+                models.Q(user=user) | models.Q(user__isnull=True)
+            ).distinct()
 
 
 class ExpenseForm(forms.ModelForm):

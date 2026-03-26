@@ -17,6 +17,69 @@ class Tag(models.Model):
         return self.name
 
 
+class IncomeSource(models.Model):
+    """Модель для источников доходов"""
+
+    name = models.CharField(max_length=100, verbose_name="Название источника")
+    icon = models.CharField(max_length=20, default="💰", verbose_name="Иконка")
+    color = models.CharField(max_length=7, default="#28a745", verbose_name="Цвет")
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        verbose_name="Пользователь",
+    )
+
+    class Meta:
+        ordering = ["name"]
+        unique_together = ["name", "user"]
+
+    def __str__(self):
+        return f"{self.icon} {self.name}"
+
+
+class Income(models.Model):
+    """Модель для доходов"""
+
+    PAYMENT_CHOICES = [
+        ("наличные", "Наличные"),
+        ("карта", "Карта"),
+        ("счет", "Банковский счет"),
+    ]
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, verbose_name="Пользователь"
+    )
+    amount = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Сумма")
+    source = models.ForeignKey(
+        IncomeSource,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name="Источник",
+    )
+    date = models.DateField(default=timezone.now, verbose_name="Дата получения")
+    payment_method = models.CharField(
+        max_length=20,
+        choices=PAYMENT_CHOICES,
+        blank=True,
+        default="",
+        verbose_name="Способ получения",
+    )
+    description = models.TextField(blank=True, verbose_name="Описание/заметка")
+    project = models.CharField(max_length=100, blank=True, verbose_name="Проект/клиент")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-created_at"]
+        verbose_name = "Доход"
+        verbose_name_plural = "Доходы"
+
+    def __str__(self):
+        return f"{self.amount}₽ от {self.source}"
+
+
 class Expense(models.Model):
     CATEGORY_CHOICES = [
         ("food", "Еда"),

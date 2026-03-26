@@ -15,6 +15,13 @@ urlpatterns = [
     path("tags/add/", views.add_tag, name="add_tag"),
     path("tags/edit/<int:tag_id>/", views.edit_tag, name="edit_tag"),
     path("tags/delete/<int:tag_id>/", views.delete_tag, name="delete_tag"),
+    # Income URLs
+    path("incomes/", views.income_list, name="income_list"),
+    path("incomes/add/", views.add_income, name="add_income"),
+    path("incomes/edit/<int:pk>/", views.edit_income, name="edit_income"),
+    path("incomes/delete/<int:pk>/", views.delete_income, name="delete_income"),
+    path("incomes/sources/", views.income_source_list, name="income_source_list"),
+    path("incomes/sources/add/", views.add_income_source, name="add_income_source"),
     # Test API
     path(
         "api/test/create-user/", views.api_create_test_user, name="api_create_test_user"
