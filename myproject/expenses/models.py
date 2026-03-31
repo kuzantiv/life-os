@@ -3,6 +3,69 @@ from django.db import models
 from django.utils import timezone
 
 
+class UserProfile(models.Model):
+    """Профиль пользователя для геймификации"""
+
+    LEVEL_CHOICES = [
+        (1, "Обезьянка"),
+        (2, "Шимпанзе"),
+        (3, "Горилла"),
+        (4, "Орангутан"),
+        (5, "Гиббон"),
+    ]
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
+    level = models.IntegerField(
+        default=1, choices=LEVEL_CHOICES, verbose_name="Уровень"
+    )
+    experience = models.IntegerField(default=0, verbose_name="Опыт")
+    coins = models.IntegerField(default=0, verbose_name="Монеты")
+    streak_days = models.IntegerField(default=0, verbose_name="Дней подряд")
+    last_activity_date = models.DateField(
+        null=True, blank=True, verbose_name="Последняя активность"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Профиль игрока"
+        verbose_name_plural = "Профили игроков"
+
+    def __str__(self):
+        return f"{self.user.username} - Level {self.level}"
+
+    def check_and_update_streak(self):
+        """Проверить и обновить серию"""
+        today = timezone.now().date()
+
+        if self.last_activity_date:
+            days_diff = (today - self.last_activity_date).days
+
+            if days_diff == 1:
+                self.streak_days += 1
+            elif days_diff > 1:
+                self.streak_days = 1
+        else:
+            self.streak_days = 1
+
+        self.last_activity_date = today
+        self.save()
+
+    def add_experience(self, amount):
+        """Добавить опыт и проверить повышение уровня"""
+        self.experience += amount
+        self.coins += amount // 10
+
+        level_thresholds = {1: 0, 2: 100, 3: 300, 4: 600, 5: 1000}
+
+        for level in [5, 4, 3, 2, 1]:
+            if self.experience >= level_thresholds[level]:
+                if self.level < level:
+                    self.level = level
+                break
+
+        self.save()
+
+
 class Tag(models.Model):
     """Модель для тегов (категорий)"""
 

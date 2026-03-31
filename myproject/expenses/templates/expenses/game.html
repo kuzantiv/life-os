@@ -1,0 +1,164 @@
+{% extends 'expenses/base.html' %}
+
+{% block title %}Развитие персонажа{% endblock %}
+
+{% block content %}
+<style>
+    .game-container {
+        text-align: center;
+        padding: 20px;
+    }
+    
+    .character-stage {
+        background: linear-gradient(180deg, #87CEEB 0%, #90EE90 100%);
+        border-radius: 20px;
+        padding: 40px;
+        margin: 20px auto;
+        max-width: 300px;
+        position: relative;
+    }
+    
+    .monkey {
+        font-size: 120px;
+        animation: bounce 2s infinite;
+    }
+    
+    @keyframes bounce {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-20px); }
+    }
+    
+    .level-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: gold;
+        border-radius: 50%;
+        width: 50px;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        font-size: 24px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+    
+    .stats-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 20px;
+        margin: 10px 0;
+    }
+    
+    .streak-flame {
+        font-size: 40px;
+        animation: flame 0.5s infinite alternate;
+    }
+    
+    @keyframes flame {
+        from { transform: scale(1); }
+        to { transform: scale(1.1); }
+    }
+    
+    .progress-bar-custom {
+        height: 25px;
+        background: rgba(255,255,255,0.2);
+        border-radius: 15px;
+        overflow: hidden;
+    }
+    
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #f093fb 0%, #f5576c 100%);
+        transition: width 0.5s ease;
+    }
+    
+    .action-buttons {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        margin: 20px 0;
+    }
+    
+    .action-btn {
+        padding: 20px;
+        border: none;
+        border-radius: 15px;
+        font-size: 18px;
+        cursor: pointer;
+        transition: transform 0.2s;
+    }
+    
+    .action-btn:hover {
+        transform: scale(1.05);
+    }
+    
+    .btn-add-expense {
+        background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+        color: white;
+    }
+    
+    .btn-add-income {
+        background: linear-gradient(135deg, #6c5ce7 0%, #a29bfe 100%);
+        color: white;
+    }
+    
+    .coin-display {
+        font-size: 30px;
+        background: linear-gradient(135deg, #ffd700 0%, #ffaa00 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+</style>
+
+<div class="game-container">
+    <h2>🎮 Развитие персонажа</h2>
+    
+    <div class="character-stage">
+        <div class="level-badge">{{ profile.level }}</div>
+        <div class="monkey">🐵</div>
+        <h3>{{ level_name }}</h3>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="stats-card">
+                <h4>🔥 Серия: {{ profile.streak_days }} дней</h4>
+                {% if profile.streak_days > 0 %}
+                    <div class="streak-flame">🔥</div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="stats-card" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
+                <h4>💰 Монеты: {{ profile.coins }}</h4>
+                <div class="coin-display">🪙</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="stats-card" style="background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); color: #333;">
+        <h4>⭐ Опыт: {{ profile.experience }} XP</h4>
+        <p>Следующий уровень: {{ exp_needed }} XP</p>
+        <div class="progress-bar-custom">
+            <div class="progress-fill" style="width: {{ exp_progress }}%"></div>
+        </div>
+        <p class="mt-2">{{ level_name }} → {{ next_level_name }}</p>
+    </div>
+    
+    <div class="action-buttons">
+        <a href="{% url 'add_expense' %}" class="action-btn btn-add-expense">
+            ➕ Добавить расход
+            <br><small>+10 XP</small>
+        </a>
+        <a href="{% url 'add_income' %}" class="action-btn btn-add-income">
+            💰 Добавить доход
+            <br><small>+15 XP</small>
+        </a>
+    </div>
+    
+    <p class="text-muted">Добавляй расходы и доходы каждый день чтобы увеличить серию!</p>
+</div>
+{% endblock %}
