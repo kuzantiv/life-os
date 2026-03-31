@@ -11,6 +11,7 @@ urlpatterns = [
     path("api/stats/", views.stats_api, name="stats_api"),
     path("register/", views.register, name="register"),
     path("profile/", views.profile_view, name="profile"),
+    path("game/", views.game_view, name="game"),
     path("tags/", views.tag_list, name="tag_list"),
     path("tags/add/", views.add_tag, name="add_tag"),
     path("tags/edit/<int:tag_id>/", views.edit_tag, name="edit_tag"),

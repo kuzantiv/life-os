@@ -8,7 +8,7 @@ from django.contrib import messages
 from datetime import datetime, timedelta
 
 from .forms import ExpenseForm, RegistrationForm, IncomeForm, IncomeSourceForm
-from .models import Expense, Tag, Income, IncomeSource
+from .models import Expense, Tag, Income, IncomeSource, UserProfile
 
 
 DEFAULT_INCOME_SOURCES = [
@@ -66,6 +66,10 @@ def add_income(request):
             income = form.save(commit=False)
             income.user = request.user
             income.save()
+
+            request.user.profile.add_experience(15)
+            request.user.profile.check_and_update_streak()
+
             messages.success(request, "Доход успешно добавлен!")
             return redirect("income_list")
     else:
@@ -179,7 +183,11 @@ def add_expense(request):
             expense = form.save(commit=False)
             expense.user = request.user
             expense.save()
-            form.save_m2m()  # ВАЖНО для ManyToMany полей!
+            form.save_m2m()
+
+            request.user.profile.add_experience(10)
+            request.user.profile.check_and_update_streak()
+
             messages.success(request, "Расход успешно добавлен!")
             return redirect("expense_list")
     else:
@@ -593,6 +601,42 @@ def api_list_expenses(request):
             ],
         }
     )
+
+
+@login_required
+def game_view(request):
+    """Страница развития персонажа"""
+    profile = request.user.profile
+
+    level_names = {
+        1: "Обезьянка",
+        2: "Шимпанзе",
+        3: "Горилла",
+        4: "Орангутан",
+        5: "Гиббон",
+    }
+
+    level_thresholds = {1: 0, 2: 100, 3: 300, 4: 600, 5: 1000}
+    next_level = min(profile.level + 1, 5)
+    exp_needed = level_thresholds[next_level] - profile.experience
+    exp_progress = (
+        (
+            (profile.experience - level_thresholds[profile.level])
+            / (level_thresholds[next_level] - level_thresholds[profile.level])
+        )
+        * 100
+        if next_level > profile.level
+        else 100
+    )
+
+    context = {
+        "profile": profile,
+        "level_name": level_names.get(profile.level, "Обезьянка"),
+        "next_level_name": level_names.get(next_level, "Гиббон"),
+        "exp_needed": max(exp_needed, 0),
+        "exp_progress": min(exp_progress, 100),
+    }
+    return render(request, "expenses/game.html", context)
 
 
 def api_reset_db(request):
