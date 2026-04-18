@@ -66,10 +66,11 @@ def add_income(request):
             income = form.save(commit=False)
             income.user = request.user
             income.save()
-
-            request.user.profile.add_experience(15)
-            request.user.profile.check_and_update_streak()
-
+            
+            profile, _ = UserProfile.objects.get_or_create(user=request.user)
+            profile.add_experience(15)
+            profile.check_and_update_streak()
+            
             messages.success(request, "Доход успешно добавлен!")
             return redirect("income_list")
     else:
@@ -175,7 +176,7 @@ def expense_list(request):
 
 @login_required
 def add_expense(request):
-    tags = Tag.objects.all()  # получаем все теги
+    tags = Tag.objects.all()
 
     if request.method == "POST":
         form = ExpenseForm(request.POST)
@@ -184,10 +185,11 @@ def add_expense(request):
             expense.user = request.user
             expense.save()
             form.save_m2m()
-
-            request.user.profile.add_experience(10)
-            request.user.profile.check_and_update_streak()
-
+            
+            profile, _ = UserProfile.objects.get_or_create(user=request.user)
+            profile.add_experience(10)
+            profile.check_and_update_streak()
+            
             messages.success(request, "Расход успешно добавлен!")
             return redirect("expense_list")
     else:
@@ -606,7 +608,7 @@ def api_list_expenses(request):
 @login_required
 def game_view(request):
     """Страница развития персонажа"""
-    profile = request.user.profile
+    profile, created = UserProfile.objects.get_or_create(user=request.user)
 
     level_names = {
         1: "Обезьянка",
