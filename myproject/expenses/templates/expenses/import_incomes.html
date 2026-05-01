@@ -1,0 +1,176 @@
+{% extends 'expenses/base.html' %}
+
+{% block title %}Импорт доходов{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2>📥 Импорт доходов из CSV</h2>
+    
+    {% if not valid_rows and not invalid_rows %}
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5>Шаг 1: Загрузите CSV файл</h5>
+        </div>
+        <div class="card-body">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                
+                <div class="mb-3">
+                    <label class="form-label">CSV файл</label>
+                    <input type="file" name="csv_file" class="form-control" accept=".csv" required>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col">
+                        <label class="form-label">Разделитель</label>
+                        <select name="delimiter" class="form-control">
+                            <option value=",">Запятая (,)</option>
+                            <option value=";">Точка с запятой (;)</option>
+                            <option value="\t">Табуляция</option>
+                            <option value="|">Вертикальная черта (|)</option>
+                        </select>
+                    </div>
+                    <div class="col">
+                        <label class="form-label">Кодировка</label>
+                        <select name="encoding" class="form-control">
+                            <option value="utf-8">UTF-8</option>
+                            <option value="cp1251">Windows-1251</option>
+                            <option value="iso-8859-1">ISO-8859-1</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">Проверить файл</button>
+            </form>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header bg-info text-white">
+            <h5>Ожидаемый формат CSV</h5>
+        </div>
+        <div class="card-body">
+            <h6>Обязательные колонки:</h6>
+            <ul>
+                <li><code>amount</code> - Сумма (число)</li>
+                <li><code>date</code> - Дата (YYYY-MM-DD или DD.MM.YYYY)</li>
+            </ul>
+            
+            <h6>Необязательные колонки:</h6>
+            <ul>
+                <li><code>source_name</code> - Источник дохода (будет создан если не существует)</li>
+                <li><code>payment_method</code> - Способ получения (наличные, карта, счет)</li>
+                <li><code>comment</code> - Комментарий</li>
+                <li><code>project</code> - Проект/клиент</li>
+            </ul>
+            
+            <h6>Пример:</h6>
+            <pre class="bg-light p-3">amount,date,source_name,payment_method,comment,project
+100000,2024-01-15,Зарплата,счет,Январь,ООО Ромашка
+5000,15.01.2024,Подработка,наличные,Фриланс проект</pre>
+        </div>
+    </div>
+    {% endif %}
+    
+    {% if valid_rows or invalid_rows or errors %}
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5>Результат проверки</h5>
+        </div>
+        <div class="card-body">
+            <p><strong>Всего строк:</strong> {{ total }}</p>
+            <p class="text-success"><strong>✓ Корректных:</strong> {{ valid_count }}</p>
+            {% if invalid_count > 0 %}
+            <p class="text-danger"><strong>✗ С ошибками:</strong> {{ invalid_count }}</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    {% if errors %}
+    <div class="alert alert-danger">
+        <h5>Критические ошибки:</h5>
+        <ul>
+            {% for error in errors %}
+            <li>{{ error.message }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+    
+    {% if invalid_rows %}
+    <div class="card mb-4 border-danger">
+        <div class="card-header bg-danger text-white">
+            <h5>❌ Строки с ошибками</h5>
+        </div>
+        <div class="card-body">
+            {% for row in invalid_rows %}
+            <div class="alert alert-danger">
+                <strong>Строка {{ row.row_num }}:</strong>
+                <ul class="mb-0">
+                    {% for err in row.errors %}
+                    <li>{{ err }}</li>
+                    {% endfor %}
+                </ul>
+                <small class="text-muted">Данные: {% for key, value in row.data.items %}{{ key }}={{ value }}{% if not forloop.last %}, {% endif %}{% endfor %}</small>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    
+    {% if valid_rows %}
+    <div class="card mb-4">
+        <div class="card-header bg-success text-white">
+            <h5>✓ Корректные данные (превью)</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>№</th>
+                            <th>Сумма</th>
+                            <th>Дата</th>
+                            <th>Источник</th>
+                            <th>Способ</th>
+                            <th>Проект</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in valid_rows|slice:":50" %}
+                        <tr>
+                            <td>{{ row.row_num }}</td>
+                            <td>{{ row.data.amount }} ₽</td>
+                            <td>{{ row.data.date }}</td>
+                            <td>{{ row.data.source_name|default:"—" }}</td>
+                            <td>{{ row.data.payment_method|default:"—" }}</td>
+                            <td>{{ row.data.project|default:"—" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if valid_rows|length > 50 %}
+            <p class="text-muted">Показано 50 из {{ valid_rows|length }} строк</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    {% if valid_count > 0 %}
+    <div class="card">
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="confirm" value="1">
+                <button type="submit" class="btn btn-success btn-lg">
+                    Импортировать {{ valid_count }} доходов
+                </button>
+                <a href="{% url 'income_list' %}" class="btn btn-secondary">Отмена</a>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+    {% endif %}
+    {% endif %}
+</div>
+{% endblock %}
