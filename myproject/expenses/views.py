@@ -653,3 +653,220 @@ def api_reset_db(request):
     call_command("migrate", verbosity=0)
 
     return JsonResponse({"success": True, "message": "База данных сброшена"})
+
+
+@login_required
+def import_expenses(request):
+    """Импорт расходов из CSV"""
+    from .csv_import import CSVImporter
+
+    if request.method == "POST":
+        if request.POST.get("confirm"):
+            import_data = request.session.get("import_expenses_data")
+            if not import_data:
+                messages.error(request, "Сессия импорта истекла. Загрузите файл заново.")
+                return redirect("import_expenses")
+
+            saved = 0
+            skipped = 0
+            for row_data in import_data.get("rows", []):
+                if row_data.get("errors"):
+                    skipped += 1
+                    continue
+                try:
+                    _save_expense_from_row(row_data, request.user)
+                    saved += 1
+                except Exception:
+                    skipped += 1
+
+            request.session.pop("import_expenses_data", None)
+            messages.success(request, f"Импортировано: {saved}, пропущено: {skipped}")
+            return redirect("expense_list")
+
+        if "csv_file" not in request.FILES:
+            messages.error(request, "Выберите CSV файл")
+            return render(request, "expenses/import_expenses.html", {})
+
+        delimiter = request.POST.get("delimiter", ",")
+        encoding = request.POST.get("encoding", "utf-8")
+
+        importer = CSVImporter(
+            request.FILES["csv_file"],
+            delimiter=delimiter,
+            encoding=encoding,
+            row_type="expense",
+        )
+
+        if not importer.parse():
+            for error in importer.errors:
+                messages.error(request, str(error))
+            return render(request, "expenses/import_expenses.html", {"errors": importer.errors})
+
+        importer.validate()
+
+        valid_rows = [r for r in importer.rows if r.is_valid]
+        invalid_rows = [r for r in importer.rows if not r.is_valid]
+
+        request.session["import_expenses_data"] = {
+            "rows": [
+                {"data": r.data, "errors": r.errors, "row_num": r.row_num}
+                for r in importer.rows
+            ]
+        }
+
+        return render(
+            request,
+            "expenses/import_expenses.html",
+            {
+                "valid_rows": valid_rows,
+                "invalid_rows": invalid_rows,
+                "errors": importer.errors,
+                "headers": importer.headers,
+                "total": len(importer.rows),
+                "valid_count": len(valid_rows),
+                "invalid_count": len(invalid_rows),
+                "delimiter": delimiter,
+                "encoding": encoding,
+            },
+        )
+
+    return render(request, "expenses/import_expenses.html", {})
+
+
+def _save_expense_from_row(row_data, user):
+    from .csv_import import CSVImporter
+    from .models import Expense, Tag
+
+    amount = str(row_data["data"]["amount"]).strip().replace(",", ".")
+    date_str = str(row_data["data"]["date"]).strip()
+    date = CSVImporter._parse_date(date_str)
+    cashback = str(row_data["data"].get("cashback", "0")).strip().replace(",", ".")
+
+    category = str(row_data["data"].get("category", "other")).strip().lower()
+    if not category or category not in {k for k, v in Expense.CATEGORY_CHOICES}:
+        category = "other"
+
+    expense = Expense.objects.create(
+        user=user,
+        item=str(row_data["data"]["item"]).strip(),
+        amount=float(amount),
+        date=date,
+        category=category,
+        payment_method=str(row_data["data"].get("payment_method", "")).strip(),
+        cashback=float(cashback) if cashback else 0,
+        comment=str(row_data["data"].get("comment", "")).strip(),
+    )
+
+    tags = str(row_data["data"].get("tags", "")).strip()
+    if tags:
+        import re
+        tag_names = [t.strip() for t in re.split(r"[,;|]", tags) if t.strip()]
+        for tag_name in tag_names:
+            tag, _ = Tag.objects.get_or_create(name=tag_name)
+            expense.tags.add(tag)
+
+
+@login_required
+def import_incomes(request):
+    """Импорт доходов из CSV"""
+    from .csv_import import CSVImporter
+
+    if request.method == "POST":
+        if request.POST.get("confirm"):
+            import_data = request.session.get("import_incomes_data")
+            if not import_data:
+                messages.error(request, "Сессия импорта истекла. Загрузите файл заново.")
+                return redirect("import_incomes")
+
+            saved = 0
+            skipped = 0
+            for row_data in import_data.get("rows", []):
+                if row_data.get("errors"):
+                    skipped += 1
+                    continue
+                try:
+                    _save_income_from_row(row_data, request.user)
+                    saved += 1
+                except Exception:
+                    skipped += 1
+
+            request.session.pop("import_incomes_data", None)
+            messages.success(request, f"Импортировано: {saved}, пропущено: {skipped}")
+            return redirect("income_list")
+
+        if "csv_file" not in request.FILES:
+            messages.error(request, "Выберите CSV файл")
+            return render(request, "expenses/import_incomes.html", {})
+
+        delimiter = request.POST.get("delimiter", ",")
+        encoding = request.POST.get("encoding", "utf-8")
+
+        importer = CSVImporter(
+            request.FILES["csv_file"],
+            delimiter=delimiter,
+            encoding=encoding,
+            row_type="income",
+        )
+
+        if not importer.parse():
+            for error in importer.errors:
+                messages.error(request, str(error))
+            return render(request, "expenses/import_incomes.html", {"errors": importer.errors})
+
+        importer.validate()
+
+        valid_rows = [r for r in importer.rows if r.is_valid]
+        invalid_rows = [r for r in importer.rows if not r.is_valid]
+
+        request.session["import_incomes_data"] = {
+            "rows": [
+                {"data": r.data, "errors": r.errors, "row_num": r.row_num}
+                for r in importer.rows
+            ]
+        }
+
+        return render(
+            request,
+            "expenses/import_incomes.html",
+            {
+                "valid_rows": valid_rows,
+                "invalid_rows": invalid_rows,
+                "errors": importer.errors,
+                "headers": importer.headers,
+                "total": len(importer.rows),
+                "valid_count": len(valid_rows),
+                "invalid_count": len(invalid_rows),
+                "delimiter": delimiter,
+                "encoding": encoding,
+            },
+        )
+
+    return render(request, "expenses/import_incomes.html", {})
+
+
+def _save_income_from_row(row_data, user):
+    from .csv_import import CSVImporter
+    from .models import Income, IncomeSource
+
+    amount = str(row_data["data"]["amount"]).strip().replace(",", ".")
+    date_str = str(row_data["data"]["date"]).strip()
+    date = CSVImporter._parse_date(date_str)
+
+    source_name = str(row_data["data"].get("source_name", "")).strip()
+    source = None
+    if source_name:
+        source, _ = IncomeSource.objects.get_or_create(
+            name=source_name,
+            user=user,
+            defaults={"icon": "💰", "color": "#28a745"},
+        )
+
+    return Income.objects.create(
+        user=user,
+        amount=float(amount),
+        source=source,
+        date=date,
+        payment_method=str(row_data["data"].get("payment_method", "")).strip(),
+        comment=str(row_data["data"].get("comment", "")).strip(),
+        project=str(row_data["data"].get("project", "")).strip(),
+    )

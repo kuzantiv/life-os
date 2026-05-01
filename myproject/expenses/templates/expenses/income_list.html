@@ -17,7 +17,10 @@
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h4>Последние доходы</h4>
-                <a href="{% url 'add_income' %}" class="btn btn-success">+ Добавить доход</a>
+                <div>
+                    <a href="{% url 'add_income' %}" class="btn btn-success">+ Добавить доход</a>
+                    <a href="{% url 'import_incomes' %}" class="btn btn-outline-primary">📥 Импорт CSV</a>
+                </div>
             </div>
             <div class="card-body">
                 {% if incomes %}

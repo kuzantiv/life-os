@@ -23,6 +23,9 @@ urlpatterns = [
     path("incomes/delete/<int:pk>/", views.delete_income, name="delete_income"),
     path("incomes/sources/", views.income_source_list, name="income_source_list"),
     path("incomes/sources/add/", views.add_income_source, name="add_income_source"),
+    # Import URLs
+    path("import/expenses/", views.import_expenses, name="import_expenses"),
+    path("import/incomes/", views.import_incomes, name="import_incomes"),
     # Test API
     path(
         "api/test/create-user/", views.api_create_test_user, name="api_create_test_user"
