@@ -67,7 +67,7 @@ class Income(models.Model):
         default="",
         verbose_name="Способ получения",
     )
-    description = models.TextField(blank=True, verbose_name="Описание/заметка")
+    comment = models.TextField(blank=True, verbose_name="Комментарий")
     project = models.CharField(max_length=100, blank=True, verbose_name="Проект/клиент")
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -119,6 +119,7 @@ class Expense(models.Model):
         default="",
         verbose_name="Способ оплаты",
     )
+    comment = models.TextField(blank=True, verbose_name="Комментарий")
     created_at = models.DateTimeField(auto_now_add=True)
     tags = models.ManyToManyField(Tag, blank=True, verbose_name="Теги")
 

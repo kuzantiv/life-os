@@ -47,7 +47,7 @@ class IncomeForm(forms.ModelForm):
             "source",
             "date",
             "payment_method",
-            "description",
+            "comment",
             "project",
         ]
         widgets = {
@@ -57,11 +57,11 @@ class IncomeForm(forms.ModelForm):
             ),
             "source": forms.Select(attrs={"class": "form-control"}),
             "payment_method": forms.Select(attrs={"class": "form-control"}),
-            "description": forms.Textarea(
+            "comment": forms.Textarea(
                 attrs={
                     "class": "form-control",
                     "rows": 2,
-                    "placeholder": "Описание/заметка",
+                    "placeholder": "Комментарий",
                 }
             ),
             "project": forms.TextInput(
@@ -73,7 +73,7 @@ class IncomeForm(forms.ModelForm):
             "source": "Источник",
             "date": "Дата получения",
             "payment_method": "Способ получения",
-            "description": "Описание/заметка",
+            "comment": "Комментарий",
             "project": "Проект/клиент",
         }
 
@@ -104,6 +104,7 @@ class ExpenseForm(forms.ModelForm):
             "payment_method",
             "tags",
             "date",
+            "comment",
         ]
         widgets = {
             "date": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
@@ -118,6 +119,13 @@ class ExpenseForm(forms.ModelForm):
             ),
             "category": forms.Select(attrs={"class": "form-control"}),
             "payment_method": forms.Select(attrs={"class": "form-control"}),
+            "comment": forms.Textarea(
+                attrs={
+                    "class": "form-control",
+                    "rows": 2,
+                    "placeholder": "Комментарий",
+                }
+            ),
         }
         labels = {
             "item": "Что куплено",
@@ -127,6 +135,7 @@ class ExpenseForm(forms.ModelForm):
             "payment_method": "Способ оплаты",
             "tags": "Теги",
             "date": "Дата покупки",
+            "comment": "Комментарий",
         }
 
     def __init__(self, *args, **kwargs):
