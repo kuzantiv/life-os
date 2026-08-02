@@ -49,7 +49,7 @@ def song_detail(request, pk):
     song = get_object_or_404(Song, pk=pk)
     if song.is_private and song.user != request.user:
         messages.error(request, "У вас нет доступа к этой песне.")
-        return redirect("karaoke_song_list")
+        return redirect("karaoke:karaoke_song_list")
     return render(
         request,
         "kuzantiv_karaoke/song_detail.html",
@@ -63,7 +63,7 @@ def song_sing(request, pk):
     song = get_object_or_404(Song, pk=pk)
     if song.is_private and song.user != request.user:
         messages.error(request, "У вас нет доступа к этой песне.")
-        return redirect("karaoke_song_list")
+        return redirect("karaoke:karaoke_song_list")
     return render(request, "kuzantiv_karaoke/song_sing.html", {"song": song})
 
 
@@ -77,7 +77,7 @@ def add_song(request):
             song.save()
             form.save_m2m()
             messages.success(request, f"Песня «{song.title}» добавлена!")
-            return redirect("karaoke_song_detail", pk=song.pk)
+            return redirect("karaoke:karaoke_song_detail", pk=song.pk)
     else:
         form = SongForm()
     return render(request, "kuzantiv_karaoke/song_form.html", {"form": form, "mode": "add"})
@@ -91,7 +91,7 @@ def edit_song(request, pk):
         if form.is_valid():
             form.save()
             messages.success(request, "Песня обновлена.")
-            return redirect("karaoke_song_detail", pk=song.pk)
+            return redirect("karaoke:karaoke_song_detail", pk=song.pk)
     else:
         form = SongForm(instance=song)
     return render(request, "kuzantiv_karaoke/song_form.html", {"form": form, "mode": "edit", "song": song})
@@ -103,7 +103,7 @@ def delete_song(request, pk):
     if request.method == "POST":
         song.delete()
         messages.success(request, "Песня удалена.")
-        return redirect("karaoke_song_list")
+        return redirect("karaoke:karaoke_song_list")
     return render(request, "kuzantiv_karaoke/song_confirm_delete.html", {"song": song})
 
 
@@ -120,7 +120,7 @@ def add_category(request):
         if form.is_valid():
             form.save()
             messages.success(request, "Категория добавлена.")
-            return redirect("karaoke_category_list")
+            return redirect("karaoke:karaoke_category_list")
     else:
         form = CategoryForm()
     return render(request, "kuzantiv_karaoke/category_form.html", {"form": form, "mode": "add"})
@@ -134,7 +134,7 @@ def edit_category(request, pk):
         if form.is_valid():
             form.save()
             messages.success(request, "Категория обновлена.")
-            return redirect("karaoke_category_list")
+            return redirect("karaoke:karaoke_category_list")
     else:
         form = CategoryForm(instance=category)
     return render(request, "kuzantiv_karaoke/category_form.html", {"form": form, "mode": "edit", "category": category})
@@ -146,7 +146,7 @@ def delete_category(request, pk):
     if request.method == "POST":
         category.delete()
         messages.success(request, "Категория удалена.")
-        return redirect("karaoke_category_list")
+        return redirect("karaoke:karaoke_category_list")
     return render(request, "kuzantiv_karaoke/category_confirm_delete.html", {"category": category})
 
 
@@ -163,7 +163,7 @@ def add_bar(request):
         if form.is_valid():
             form.save()
             messages.success(request, "Бар добавлен.")
-            return redirect("karaoke_bar_list")
+            return redirect("karaoke:karaoke_bar_list")
     else:
         form = KaraokeBarForm()
     return render(request, "kuzantiv_karaoke/bar_form.html", {"form": form, "mode": "add"})
@@ -177,7 +177,7 @@ def edit_bar(request, pk):
         if form.is_valid():
             form.save()
             messages.success(request, "Бар обновлен.")
-            return redirect("karaoke_bar_list")
+            return redirect("karaoke:karaoke_bar_list")
     else:
         form = KaraokeBarForm(instance=bar)
     return render(request, "kuzantiv_karaoke/bar_form.html", {"form": form, "mode": "edit", "bar": bar})
@@ -189,7 +189,7 @@ def delete_bar(request, pk):
     if request.method == "POST":
         bar.delete()
         messages.success(request, "Бар удален.")
-        return redirect("karaoke_bar_list")
+        return redirect("karaoke:karaoke_bar_list")
     return render(request, "kuzantiv_karaoke/bar_confirm_delete.html", {"bar": bar})
 
 
@@ -206,7 +206,7 @@ def setlist_detail(request, pk):
     setlist = get_object_or_404(Setlist, pk=pk)
     if setlist.is_private and setlist.user != request.user:
         messages.error(request, "У вас нет доступа к этому набору.")
-        return redirect("karaoke_setlist_list")
+        return redirect("karaoke:karaoke_setlist_list")
     return render(request, "kuzantiv_karaoke/setlist_detail.html", {"setlist": setlist})
 
 
@@ -220,7 +220,7 @@ def add_setlist(request):
             setlist.save()
             form.save_m2m()
             messages.success(request, f"Набор «{setlist.name}» создан!")
-            return redirect("karaoke_setlist_detail", pk=setlist.pk)
+            return redirect("karaoke:karaoke_setlist_detail", pk=setlist.pk)
     else:
         form = SetlistForm()
     return render(request, "kuzantiv_karaoke/setlist_form.html", {"form": form, "mode": "add"})
@@ -234,7 +234,7 @@ def edit_setlist(request, pk):
         if form.is_valid():
             form.save()
             messages.success(request, "Набор обновлен.")
-            return redirect("karaoke_setlist_detail", pk=setlist.pk)
+            return redirect("karaoke:karaoke_setlist_detail", pk=setlist.pk)
     else:
         form = SetlistForm(instance=setlist)
     return render(request, "kuzantiv_karaoke/setlist_form.html", {"form": form, "mode": "edit", "setlist": setlist})
@@ -246,5 +246,5 @@ def delete_setlist(request, pk):
     if request.method == "POST":
         setlist.delete()
         messages.success(request, "Набор удален.")
-        return redirect("karaoke_setlist_list")
+        return redirect("karaoke:karaoke_setlist_list")
     return render(request, "kuzantiv_karaoke/setlist_confirm_delete.html", {"setlist": setlist})
