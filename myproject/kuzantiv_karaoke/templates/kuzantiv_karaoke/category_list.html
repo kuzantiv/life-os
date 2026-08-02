@@ -1,0 +1,40 @@
+{% extends 'kuzantiv_karaoke/base.html' %}
+
+{% block title %}Категории{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>🏷️ Категории песен</h2>
+    <a href="{% url 'karaoke:karaoke_category_add' %}" class="btn btn-primary">+ Добавить категорию</a>
+</div>
+
+{% regroup categories by get_category_type_display as grouped %}
+
+{% if categories %}
+<div class="row">
+    {% for group in grouped %}
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header"><strong>{{ group.grouper }}</strong></div>
+            <div class="list-group list-group-flush">
+                {% for cat in group.list %}
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>{{ cat.icon }} {{ cat.name }}</span>
+                    <span>
+                        <a href="{% url 'karaoke:karaoke_category_edit' cat.pk %}" class="btn btn-sm btn-outline-primary">✏️</a>
+                        <a href="{% url 'karaoke:karaoke_category_delete' cat.pk %}" class="btn btn-sm btn-outline-danger">🗑️</a>
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center text-muted py-5">
+    <p>Категорий пока нет.</p>
+    <a href="{% url 'karaoke:karaoke_category_add' %}" class="btn btn-primary">Добавить категорию</a>
+</div>
+{% endif %}
+{% endblock %}

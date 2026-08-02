@@ -1,0 +1,61 @@
+{% extends 'kuzantiv_karaoke/base.html' %}
+
+{% block title %}{{ song.artist }} — {{ song.title }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+            <h3 class="mb-0">{{ song.title }}</h3>
+            <span class="text-muted">{{ song.artist }}</span>
+        </div>
+        {% if song.user == user %}
+        <div class="d-flex gap-2">
+            <a href="{% url 'karaoke:karaoke_song_edit' song.pk %}" class="btn btn-sm btn-outline-primary">✏️ Редактировать</a>
+            <form method="post" action="{% url 'karaoke:karaoke_song_delete' song.pk %}" onsubmit="return confirm('Удалить песню?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">🗑️ Удалить</button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        <div class="row mb-4">
+            <div class="col-md-3"><strong>Тональность:</strong> {{ song.key|default:"—" }}</div>
+            <div class="col-md-3"><strong>Сложность:</strong> {{ song.difficulty }}/5</div>
+            <div class="col-md-3"><strong>Оценка:</strong> ⭐ {{ song.rating }}/5</div>
+            <div class="col-md-3">
+                <strong>Видимость:</strong>
+                {% if song.is_private %}<span class="badge bg-secondary">Только для меня</span>{% else %}<span class="badge bg-success">Общая</span>{% endif %}
+            </div>
+        </div>
+
+        {% if song.categories.exists %}
+        <h6>Категории:</h6>
+        <p>
+            {% for cat in song.categories.all %}
+            <span class="badge bg-light text-dark border me-1">{{ cat.icon }} {{ cat.name }}</span>
+            {% endfor %}
+        </p>
+        {% endif %}
+
+        {% if bars %}
+        <h6>Есть в барах:</h6>
+        <ul class="list-unstyled">
+            {% for bar in bars %}
+            <li>🏢 {{ bar.name }}{% if bar.address %} <small class="text-muted">({{ bar.address }})</small>{% endif %}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+
+        {% if song.lyrics %}
+        <h6 class="mt-4">Текст песни:</h6>
+        <pre class="bg-light p-3 rounded" style="white-space: pre-wrap; font-family: inherit;">{{ song.lyrics }}</pre>
+        {% endif %}
+    </div>
+    <div class="card-footer">
+        <a href="{% url 'karaoke:karaoke_song_sing' song.pk %}" class="btn btn-success btn-lg">🎤 Начать петь</a>
+        <a href="{% url 'karaoke:karaoke_song_list' %}" class="btn btn-secondary">← К списку</a>
+    </div>
+</div>
+{% endblock %}

@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     "pages",
     "expenses",
     "telegram_bot",
+    "kuzantiv_karaoke",
 ]
 
 MIDDLEWARE = [

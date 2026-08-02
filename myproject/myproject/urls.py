@@ -24,6 +24,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("", include("pages.urls")),
     path("expenses/", include("expenses.urls")),
+    path("karaoke/", include("kuzantiv_karaoke.urls")),
     path("telegram/", include("telegram_bot.urls")),
     path(
         "accounts/login/",

@@ -1,0 +1,36 @@
+{% extends 'kuzantiv_karaoke/base.html' %}
+
+{% block title %}Наборы песен{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>📋 Наборы песен</h2>
+    <a href="{% url 'karaoke:karaoke_setlist_add' %}" class="btn btn-primary">+ Новый набор</a>
+</div>
+
+{% if setlists %}
+<div class="row g-3">
+    {% for setlist in setlists %}
+    <div class="col-md-6 col-lg-4">
+        <a href="{% url 'karaoke:karaoke_setlist_detail' setlist.pk %}" class="card song-card h-100 text-dark text-decoration-none">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <h5 class="card-title">📋 {{ setlist.name }}</h5>
+                    {% if setlist.is_private %}
+                    <span class="badge bg-secondary" title="Только вы видите">🔒</span>
+                    {% endif %}
+                </div>
+                {% if setlist.description %}<p class="card-text text-muted">{{ setlist.description }}</p>{% endif %}
+                <p class="small text-muted mb-0">Песен: {{ setlist.songs.count }}</p>
+            </div>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center text-muted py-5">
+    <p>Наборов пока нет. Создайте набор песен для вечеринки!</p>
+    <a href="{% url 'karaoke:karaoke_setlist_add' %}" class="btn btn-primary">Создать набор</a>
+</div>
+{% endif %}
+{% endblock %}
