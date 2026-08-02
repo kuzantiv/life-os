@@ -1,15 +1,13 @@
-from django.contrib.auth import login, authenticate
-from django.contrib.auth.decorators import login_required
-from django.db.models import Sum
-from django.db import models
-from django.http import JsonResponse
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib import messages
 from datetime import datetime, timedelta
 
-from .forms import ExpenseForm, RegistrationForm, IncomeForm, IncomeSourceForm
-from .models import Expense, Tag, Income, IncomeSource, UserProfile
+from django.contrib.auth import login, authenticate
+from django.contrib.auth.decorators import login_required
+from django.db import models
+from django.db.models import Sum
+from django.http import JsonResponse
 
+from .forms import ExpenseForm, RegistrationForm, IncomeForm, IncomeSourceForm
+from .models import Expense, Income, IncomeSource, UserProfile
 
 DEFAULT_INCOME_SOURCES = [
     ("💰 Зарплата", "#28a745"),
@@ -66,11 +64,11 @@ def add_income(request):
             income = form.save(commit=False)
             income.user = request.user
             income.save()
-            
+
             profile, _ = UserProfile.objects.get_or_create(user=request.user)
             profile.add_experience(15)
             profile.check_and_update_streak()
-            
+
             messages.success(request, "Доход успешно добавлен!")
             return redirect("income_list")
     else:
@@ -185,11 +183,11 @@ def add_expense(request):
             expense.user = request.user
             expense.save()
             form.save_m2m()
-            
+
             profile, _ = UserProfile.objects.get_or_create(user=request.user)
             profile.add_experience(10)
             profile.check_and_update_streak()
-            
+
             messages.success(request, "Расход успешно добавлен!")
             return redirect("expense_list")
     else:
@@ -536,7 +534,6 @@ def api_create_test_user(request):
 def api_create_expense(request):
     """Создать тестовый расход"""
     from django.contrib.auth.models import User
-    from django.db import connection
 
     # Проверяем есть ли пользователь
     user = User.objects.filter(username="admin").first()
@@ -623,8 +620,8 @@ def game_view(request):
     exp_needed = level_thresholds[next_level] - profile.experience
     exp_progress = (
         (
-            (profile.experience - level_thresholds[profile.level])
-            / (level_thresholds[next_level] - level_thresholds[profile.level])
+                (profile.experience - level_thresholds[profile.level])
+                / (level_thresholds[next_level] - level_thresholds[profile.level])
         )
         * 100
         if next_level > profile.level
