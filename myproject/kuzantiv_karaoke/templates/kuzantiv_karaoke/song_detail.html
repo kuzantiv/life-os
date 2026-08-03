@@ -39,6 +39,23 @@
         </p>
         {% endif %}
 
+        {% if song.video_url %}
+        <h6>Видео:</h6>
+        <p>
+            <a href="{{ song.video_url }}" target="_blank" class="btn btn-sm btn-danger">
+                <i class="fab fa-youtube"></i> Смотреть видео
+            </a>
+            <a href="{% url 'karaoke:karaoke_find_video' song.pk %}" class="btn btn-sm btn-outline-danger">🔍 Заменить</a>
+        </p>
+        {% else %}
+        <h6>Видео:</h6>
+        <p>
+            <a href="{% url 'karaoke:karaoke_find_video' song.pk %}" class="btn btn-sm btn-outline-danger">
+                <i class="fab fa-youtube"></i> Найти видео
+            </a>
+        </p>
+        {% endif %}
+
         {% if bars %}
         <h6>Есть в барах:</h6>
         <ul class="list-unstyled">
@@ -55,6 +72,9 @@
     </div>
     <div class="card-footer">
         <a href="{% url 'karaoke:karaoke_song_sing' song.pk %}" class="btn btn-success btn-lg">🎤 Начать петь</a>
+        {% if song.video_url %}
+        <a href="{{ song.video_url }}" target="_blank" class="btn btn-danger btn-lg"><i class="fab fa-youtube"></i> Смотреть</a>
+        {% endif %}
         <a href="{% url 'karaoke:karaoke_song_list' %}" class="btn btn-secondary">← К списку</a>
     </div>
 </div>

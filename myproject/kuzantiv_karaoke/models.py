@@ -54,6 +54,11 @@ class Song(models.Model):
     title = models.CharField(max_length=200, verbose_name="Название")
     artist = models.CharField(max_length=200, verbose_name="Исполнитель")
     lyrics = models.TextField(blank=True, verbose_name="Текст песни")
+    video_url = models.URLField(
+        blank=True,
+        verbose_name="Ссылка на видео",
+        help_text="Ссылка на караоке-версию (YouTube и т.п.)",
+    )
     key = models.CharField(max_length=20, blank=True, verbose_name="Тональность")
     difficulty = models.PositiveSmallIntegerField(
         default=1,

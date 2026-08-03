@@ -8,6 +8,11 @@
     <h4 class="text-muted">{{ song.artist }}</h4>
     <div class="mt-3">
         <button class="btn btn-sm btn-outline-primary" onclick="toggleFont()">A− / A+</button>
+        {% if song.video_url %}
+        <a href="{{ song.video_url }}" target="_blank" class="btn btn-sm btn-danger"><i class="fab fa-youtube"></i> Открыть видео</a>
+        {% else %}
+        <a href="{% url 'karaoke:karaoke_find_video' song.pk %}" class="btn btn-sm btn-outline-danger">🔍 Найти видео</a>
+        {% endif %}
         <a href="{% url 'karaoke:karaoke_song_detail' song.pk %}" class="btn btn-sm btn-outline-secondary">← Назад</a>
     </div>
 </div>

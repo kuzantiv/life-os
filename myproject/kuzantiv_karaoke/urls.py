@@ -24,4 +24,8 @@ urlpatterns = [
     path("setlists/add/", views.add_setlist, name="karaoke_setlist_add"),
     path("setlists/<int:pk>/edit/", views.edit_setlist, name="karaoke_setlist_edit"),
     path("setlists/<int:pk>/delete/", views.delete_setlist, name="karaoke_setlist_delete"),
+    path("import/", views.import_songs, name="karaoke_import"),
+    path("export/", views.export_songs, name="karaoke_export"),
+    path("template/", views.download_template, name="karaoke_template"),
+    path("song/<int:pk>/find-video/", views.find_video, name="karaoke_find_video"),
 ]
