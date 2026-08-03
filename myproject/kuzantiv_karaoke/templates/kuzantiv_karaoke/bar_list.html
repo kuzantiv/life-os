@@ -1,0 +1,33 @@
+{% extends 'kuzantiv_karaoke/base.html' %}
+
+{% block title %}Бары{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>🏢 Караоке-бары</h2>
+    <a href="{% url 'karaoke:karaoke_bar_add' %}" class="btn btn-primary">+ Добавить бар</a>
+</div>
+
+{% if bars %}
+<div class="row g-3">
+    {% for bar in bars %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card song-card h-100">
+            <div class="card-body">
+                <h5 class="card-title">🏢 {{ bar.name }}</h5>
+                {% if bar.address %}<p class="card-text text-muted mb-2">{{ bar.address }}</p>{% endif %}
+                <p class="small text-muted">Песен: {{ bar.songs.count }}</p>
+                <a href="{% url 'karaoke:karaoke_bar_edit' bar.pk %}" class="btn btn-sm btn-outline-primary">✏️ Редактировать</a>
+                <a href="{% url 'karaoke:karaoke_bar_delete' bar.pk %}" class="btn btn-sm btn-outline-danger">🗑️</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center text-muted py-5">
+    <p>Баров пока нет.</p>
+    <a href="{% url 'karaoke:karaoke_bar_add' %}" class="btn btn-primary">Добавить бар</a>
+</div>
+{% endif %}
+{% endblock %}

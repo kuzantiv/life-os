@@ -1,0 +1,38 @@
+{% extends 'kuzantiv_karaoke/base.html' %}
+
+{% block title %}{% if mode == 'add' %}Новый набор{% else %}Редактировать: {{ setlist.name }}{% endif %}{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">{% if mode == 'add' %}➕ Новый набор песен{% else %}✏️ {{ setlist.name }}{% endif %}</h2>
+
+<form method="post">
+    {% csrf_token %}
+    <div class="mb-3">
+        <label class="form-label">Название *</label>
+        {{ form.name }}
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Описание</label>
+        {{ form.description }}
+    </div>
+    <div class="form-check mb-3">
+        {{ form.is_private }}
+        <label class="form-check-label" for="{{ form.is_private.id_for_label }}">Только для меня</label>
+    </div>
+    <div class="mb-3">
+        <label class="form-label d-block">Песни</label>
+        <div class="row">
+            {% for checkbox in form.songs %}
+            <div class="col-md-4">
+                <div class="form-check">
+                    {{ checkbox.tag }}
+                    <label class="form-check-label" for="{{ checkbox.id_for_label }}">{{ checkbox.choice_label }}</label>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+    <a href="{% url 'karaoke:karaoke_setlist_list' %}" class="btn btn-secondary">Отмена</a>
+</form>
+{% endblock %}

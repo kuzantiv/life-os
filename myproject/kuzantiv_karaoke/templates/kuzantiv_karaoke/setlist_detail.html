@@ -1,0 +1,40 @@
+{% extends 'kuzantiv_karaoke/base.html' %}
+
+{% block title %}{{ setlist.name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+            <h3 class="mb-0">📋 {{ setlist.name }}</h3>
+            {% if setlist.description %}<span class="text-muted">{{ setlist.description }}</span>{% endif %}
+        </div>
+        {% if setlist.user == user %}
+        <div class="d-flex gap-2">
+            <a href="{% url 'karaoke:karaoke_setlist_edit' setlist.pk %}" class="btn btn-sm btn-outline-primary">✏️ Редактировать</a>
+            <form method="post" action="{% url 'karaoke:karaoke_setlist_delete' setlist.pk %}" onsubmit="return confirm('Удалить набор?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">🗑️ Удалить</button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        {% if setlist.songs.exists %}
+        <ol class="list-group list-group-numbered">
+            {% for song in setlist.songs.all %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                    <strong>{{ song.title }}</strong> — {{ song.artist }}
+                    <small class="text-muted ms-2">⭐ {{ song.rating }}/5</small>
+                </div>
+                <a href="{% url 'karaoke:karaoke_song_sing' song.pk %}" class="btn btn-sm btn-success">🎤 Петь</a>
+            </li>
+            {% endfor %}
+        </ol>
+        {% else %}
+        <p class="text-muted text-center py-4">В этом наборе пока нет песен.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
