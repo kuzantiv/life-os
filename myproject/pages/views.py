@@ -1,9 +1,11 @@
 from django.shortcuts import render
 
+from .defaults import ensure_default_projects
 from .models import Project
 
 
 def home(request):
+    ensure_default_projects()
     projects = Project.objects.filter(is_published=True)
     return render(request, "pages/home.html", {"projects": projects})
 
