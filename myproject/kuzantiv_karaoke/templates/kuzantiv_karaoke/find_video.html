@@ -1,0 +1,58 @@
+{% extends 'kuzantiv_karaoke/base.html' %}
+
+{% block title %}Поиск видео: {{ song.artist }} — {{ song.title }}{% endblock %}
+
+{% block content %}
+<h2 class="mb-2">🎬 Поиск караоке-видео</h2>
+<p class="text-muted mb-4"><strong>{{ song.artist }} — {{ song.title }}</strong></p>
+
+{% if has_results %}
+<div class="row g-3 mb-4">
+    {% for video in results %}
+    <div class="col-md-6">
+        <div class="card song-card h-100">
+            <div class="card-body">
+                <h6 class="card-title mb-1">{{ video.title }}</h6>
+                <p class="text-muted small mb-3">{{ video.channel }}{% if video.duration %} · {{ video.duration }}{% endif %}</p>
+                <form method="post" class="d-flex gap-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="video_url" value="{{ video.url }}">
+                    <a href="{{ video.url }}" target="_blank" class="btn btn-sm btn-outline-secondary">Предпросмотр</a>
+                    <button type="submit" class="btn btn-sm btn-success">Выбрать этот</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-warning">
+    Не удалось найти видео. Попробуйте поискать вручную:
+    <a href="https://www.youtube.com/results?search_query={{ song.artist }} {{ song.title }} караоке" target="_blank" class="alert-link">поиск на YouTube</a>
+</div>
+{% endif %}
+
+<div class="card">
+    <div class="card-header"><h5 class="mb-0">🔗 Или укажите ссылку вручную</h5></div>
+    <div class="card-body">
+        <form method="post" class="row g-2">
+            {% csrf_token %}
+            <div class="col">
+                <input type="url" name="video_url" class="form-control" placeholder="https://www.youtube.com/watch?v=..." {% if song.video_url %}value="{{ song.video_url }}"{% endif %}>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+            </div>
+        </form>
+        {% if song.video_url %}
+        <div class="mt-3">
+            Текущая ссылка: <a href="{{ song.video_url }}" target="_blank">{{ song.video_url }}</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="mt-3">
+    <a href="{% url 'karaoke:karaoke_song_detail' song.pk %}" class="btn btn-secondary">← К песне</a>
+</div>
+{% endblock %}

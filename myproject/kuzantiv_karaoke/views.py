@@ -1,9 +1,19 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import CategoryForm, KaraokeBarForm, SetlistForm, SongForm
+from .karaoke_io import (
+    FIELDS,
+    SongImporter,
+    build_template_csv,
+    export_songs_csv,
+    parse_buffer,
+    parse_csv,
+    parse_xlsx,
+)
 from .models import Category, KaraokeBar, Setlist, Song
 
 
@@ -248,3 +258,163 @@ def delete_setlist(request, pk):
         messages.success(request, "Набор удален.")
         return redirect("karaoke:karaoke_setlist_list")
     return render(request, "kuzantiv_karaoke/setlist_confirm_delete.html", {"setlist": setlist})
+
+
+@login_required
+def export_songs(request):
+    """Экспорт своих песен в CSV."""
+    songs = Song.objects.filter(user=request.user).prefetch_related("categories")
+    content = export_songs_csv(songs)
+
+    response = HttpResponse(content, content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="my_songs.csv"'
+    response["Content-Encoding"] = "utf-8"
+    response.write("\ufeff")
+    return response
+
+
+@login_required
+def download_template(request):
+    """Скачать шаблон CSV для заполнения."""
+    content = build_template_csv()
+    response = HttpResponse(content, content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="karaoke_template.csv"'
+    response.write("\ufeff")
+    return response
+
+
+@login_required
+def import_songs(request):
+    """Импорт песен из CSV/XLSX или буфера обмена."""
+    context = {"fields": FIELDS}
+
+    if request.method == "POST":
+        # Шаг 2: подтверждение с ручным маппингом
+        if request.POST.get("confirm"):
+            stored = request.session.get("karaoke_import_data")
+            if not stored:
+                messages.error(request, "Сессия импорта истекла. Начните заново.")
+                return redirect("karaoke:karaoke_import")
+
+            mapping = {}
+            for field, _ in FIELDS:
+                selected = request.POST.get(f"map_{field}")
+                if selected:
+                    mapping[field] = selected
+
+            importer = SongImporter(request.user)
+            if stored.get("is_buffer"):
+                importer.mapping = mapping
+                importer.rows = []
+                for i, data in enumerate(stored["rows"], start=2):
+                    row_data = dict(data)
+                    for field in ("artist", "title"):
+                        if field not in row_data:
+                            row_data[field] = ""
+                    importer.rows.append(importer._make_row(i, row_data))
+            else:
+                importer.load_from_mapping(stored["headers"], stored["rows"], mapping)
+            saved = importer.save()
+            request.session.pop("karaoke_import_data", None)
+            messages.success(request, f"Импортировано песен: {saved}")
+            return redirect("karaoke:karaoke_song_list")
+
+        # Шаг 1: разбор источника
+        importer = SongImporter(request.user)
+        source = request.POST.get("source", "file")
+
+        if source == "buffer":
+            text = request.POST.get("buffer_text", "")
+            if not text.strip():
+                messages.error(request, "Вставьте текст со списком песен.")
+                return render(request, "kuzantiv_karaoke/import.html", context)
+            headers, rows_data, mapping = parse_buffer(text)
+            request.session["karaoke_import_data"] = {
+                "headers": headers,
+                "rows": rows_data,
+                "is_buffer": True,
+            }
+            importer.mapping = mapping
+            importer.rows = []
+            for i, data in enumerate(rows_data, start=2):
+                importer.rows.append(importer._make_row(i, data))
+            context["source_type"] = "buffer"
+            context["headers"] = ["artist", "title"]
+
+        else:
+            if "csv_file" not in request.FILES:
+                messages.error(request, "Выберите файл.")
+                return render(request, "kuzantiv_karaoke/import.html", context)
+
+            file = request.FILES["csv_file"]
+            content = file.read()
+            name = (file.name or "").lower()
+
+            try:
+                if name.endswith((".xlsx", ".xls")):
+                    headers, raw_rows = parse_xlsx(content)
+                else:
+                    delimiter = request.POST.get("delimiter", ",")
+                    encoding = request.POST.get("encoding", "utf-8")
+                    headers, raw_rows = parse_csv(content, encoding, delimiter)
+            except Exception as e:
+                messages.error(request, f"Не удалось прочитать файл: {e}")
+                return render(request, "kuzantiv_karaoke/import.html", context)
+
+            if not headers or raw_rows is None:
+                messages.error(request, "Файл пуст или имеет неверный формат.")
+                return render(request, "kuzantiv_karaoke/import.html", context)
+
+            if not importer.load(headers, raw_rows):
+                messages.error(request, " ".join(importer.errors))
+                context["headers"] = headers
+                context["raw_rows"] = raw_rows[:3]
+                context["auto_mapping"] = importer.mapping
+                return render(request, "kuzantiv_karaoke/import.html", context)
+
+            request.session["karaoke_import_data"] = {
+                "headers": headers,
+                "rows": raw_rows,
+            }
+            context["source_type"] = "file"
+            context["headers"] = headers
+
+        valid = [r for r in importer.rows if r.is_valid]
+        invalid = [r for r in importer.rows if not r.is_valid]
+        context.update(
+            {
+                "valid_rows": valid,
+                "invalid_rows": invalid,
+                "total": len(importer.rows),
+                "valid_count": len(valid),
+                "invalid_count": len(invalid),
+                "mapping": importer.mapping,
+                "confirm_mode": True,
+            }
+        )
+        return render(request, "kuzantiv_karaoke/import.html", context)
+
+    return render(request, "kuzantiv_karaoke/import.html", context)
+
+
+@login_required
+def find_video(request, pk):
+    """Поиск караоке-видео на YouTube для песни."""
+    song = get_object_or_404(Song, pk=pk)
+
+    if request.method == "POST":
+        video_url = request.POST.get("video_url", "").strip()
+        if video_url:
+            song.video_url = video_url
+            song.save(update_fields=["video_url"])
+            messages.success(request, "Ссылка на видео сохранена!")
+            return redirect("karaoke:karaoke_song_detail", pk=song.pk)
+
+    from .youtube import search_youtube
+
+    results = search_youtube(song.artist, song.title)
+    return render(
+        request,
+        "kuzantiv_karaoke/find_video.html",
+        {"song": song, "results": results, "has_results": bool(results)},
+    )

@@ -10,6 +10,7 @@ class SongForm(forms.ModelForm):
             "title",
             "artist",
             "lyrics",
+            "video_url",
             "key",
             "difficulty",
             "rating",
@@ -23,6 +24,7 @@ class SongForm(forms.ModelForm):
             "lyrics": forms.Textarea(
                 attrs={"class": "form-control", "rows": 10}
             ),
+            "video_url": forms.URLInput(attrs={"class": "form-control"}),
             "key": forms.TextInput(attrs={"class": "form-control"}),
             "difficulty": forms.Select(attrs={"class": "form-control"}),
             "rating": forms.Select(attrs={"class": "form-control"}),
