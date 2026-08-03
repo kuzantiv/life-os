@@ -1,0 +1,78 @@
+{% extends 'kuzantiv_karaoke/base.html' %}
+
+{% block title %}{% if mode == 'add' %}Новая заготовка{% else %}Редактировать: {{ song.title }}{% endif %}{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">{% if mode == 'add' %}➕ Новая заготовка каталога{% else %}✏️ {{ song.title }}{% endif %}</h2>
+<p class="text-muted">Заготовки видны всем пользователям — из каталога их можно скопировать себе в список.</p>
+
+<form method="post">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Название *</label>
+            {{ form.title }}
+        </div>
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Исполнитель *</label>
+            {{ form.artist }}
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <label class="form-label">Тональность</label>
+            {{ form.key }}
+        </div>
+        <div class="col-md-4 mb-3">
+            <label class="form-label">Сложность (1-5)</label>
+            {{ form.difficulty }}
+        </div>
+        <div class="col-md-4 mb-3">
+            <label class="form-label">Оценка (0-5)</label>
+            {{ form.rating }}
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Ссылка на видео (YouTube и т.п.)</label>
+        {{ form.video_url }}
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Текст песни</label>
+        {{ form.lyrics }}
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label class="form-label d-block">Категории</label>
+            {% for checkbox in form.categories %}
+            <div class="form-check">
+                {{ checkbox.tag }}
+                <label class="form-check-label" for="{{ checkbox.id_for_label }}">{{ checkbox.choice_label }}</label>
+            </div>
+            {% endfor %}
+            <small class="text-muted">Нет нужной категории? <a href="{% url 'karaoke:karaoke_category_add' %}">Добавить</a></small>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label class="form-label d-block">Где есть песня (бары)</label>
+            {% for checkbox in form.bars %}
+            <div class="form-check">
+                {{ checkbox.tag }}
+                <label class="form-check-label" for="{{ checkbox.id_for_label }}">{{ checkbox.choice_label }}</label>
+            </div>
+            {% endfor %}
+            <small class="text-muted">Нет бара? <a href="{% url 'karaoke:karaoke_bar_add' %}">Добавить</a></small>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-lg">Сохранить</button>
+    <a href="{% if song %}{% url 'karaoke:karaoke_catalog_detail' song.pk %}{% else %}{% url 'karaoke:karaoke_catalog_list' %}{% endif %}" class="btn btn-secondary">Отмена</a>
+</form>
+{% endblock %}

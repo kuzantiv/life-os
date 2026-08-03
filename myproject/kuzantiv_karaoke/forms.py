@@ -41,6 +41,44 @@ class SongForm(forms.ModelForm):
         self.fields["bars"].label = "Караоке-бары, где есть песня"
 
 
+class CatalogSongForm(forms.ModelForm):
+    """Форма для песен-заготовок каталога (без видимости — всегда общие)."""
+
+    class Meta:
+        model = Song
+        fields = [
+            "title",
+            "artist",
+            "lyrics",
+            "video_url",
+            "key",
+            "difficulty",
+            "rating",
+            "categories",
+            "bars",
+        ]
+        widgets = {
+            "title": forms.TextInput(attrs={"class": "form-control"}),
+            "artist": forms.TextInput(attrs={"class": "form-control"}),
+            "lyrics": forms.Textarea(
+                attrs={"class": "form-control", "rows": 10}
+            ),
+            "video_url": forms.URLInput(attrs={"class": "form-control"}),
+            "key": forms.TextInput(attrs={"class": "form-control"}),
+            "difficulty": forms.Select(attrs={"class": "form-control"}),
+            "rating": forms.Select(attrs={"class": "form-control"}),
+            "categories": forms.CheckboxSelectMultiple(),
+            "bars": forms.CheckboxSelectMultiple(),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["categories"].queryset = Category.objects.all()
+        self.fields["bars"].queryset = KaraokeBar.objects.all()
+        self.fields["categories"].label = "Категории"
+        self.fields["bars"].label = "Караоке-бары, где есть песня"
+
+
 class SetlistForm(forms.ModelForm):
     class Meta:
         model = Setlist

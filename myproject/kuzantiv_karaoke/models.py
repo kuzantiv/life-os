@@ -48,8 +48,16 @@ class Song(models.Model):
     user = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
+        null=True,
+        blank=True,
         related_name="karaoke_songs",
         verbose_name="Владелец",
+        help_text="Пусто для песен-заготовок из каталога.",
+    )
+    is_catalog = models.BooleanField(
+        default=False,
+        verbose_name="Заготовка (в каталоге)",
+        help_text="Заготовка видна всем в каталоге, любой может скопировать её себе.",
     )
     title = models.CharField(max_length=200, verbose_name="Название")
     artist = models.CharField(max_length=200, verbose_name="Исполнитель")

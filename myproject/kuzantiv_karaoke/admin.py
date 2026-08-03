@@ -4,8 +4,8 @@ from .models import Category, KaraokeBar, Setlist, Song
 
 
 class SongAdmin(admin.ModelAdmin):
-    list_display = ("title", "artist", "key", "difficulty", "rating", "is_private", "user")
-    list_filter = ("is_private", "categories", "bars")
+    list_display = ("title", "artist", "key", "difficulty", "rating", "is_private", "is_catalog", "user")
+    list_filter = ("is_private", "is_catalog", "categories", "bars")
     search_fields = ("title", "artist")
     filter_horizontal = ("categories", "bars")
 

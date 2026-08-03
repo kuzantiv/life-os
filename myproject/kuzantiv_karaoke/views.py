@@ -4,7 +4,7 @@ from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
-from .forms import CategoryForm, KaraokeBarForm, SetlistForm, SongForm
+from .forms import CatalogSongForm, CategoryForm, KaraokeBarForm, SetlistForm, SongForm
 from .karaoke_io import (
     FIELDS,
     SongImporter,
@@ -17,16 +17,10 @@ from .karaoke_io import (
 from .models import Category, KaraokeBar, Setlist, Song
 
 
-def _visible_songs(user):
-    """Общие песни + свои (для залогиненного пользователя)."""
-    if user.is_authenticated:
-        return Song.objects.filter(Q(is_private=False) | Q(user=user))
-    return Song.objects.filter(is_private=False)
-
-
 @login_required
 def song_list(request):
-    songs = _visible_songs(request.user).select_related("user")
+    """Мои песни: только личные записи пользователя."""
+    songs = Song.objects.filter(user=request.user).select_related("user")
     category_filter = request.GET.get("category")
     bar_filter = request.GET.get("bar")
     search = request.GET.get("q", "").strip()
@@ -52,6 +46,131 @@ def song_list(request):
         "search": search,
     }
     return render(request, "kuzantiv_karaoke/song_list.html", context)
+
+
+@login_required
+def catalog_list(request):
+    """Каталог заготовок: общие песни, которые можно скопировать себе."""
+    songs = Song.objects.filter(is_catalog=True).prefetch_related("categories", "bars")
+    category_filter = request.GET.get("category")
+    bar_filter = request.GET.get("bar")
+    search = request.GET.get("q", "").strip()
+
+    if category_filter:
+        songs = songs.filter(categories__id=category_filter)
+    if bar_filter:
+        songs = songs.filter(bars__id=bar_filter)
+    if search:
+        songs = songs.filter(
+            Q(title__icontains=search) | Q(artist__icontains=search)
+        )
+
+    songs = songs.distinct()
+
+    own_titles = set(
+        Song.objects.filter(user=request.user).values_list("title", "artist")
+    )
+
+    for song in songs:
+        song.has_copy = (song.title, song.artist) in own_titles
+
+    categories = Category.objects.all()
+    bars = KaraokeBar.objects.all()
+
+    context = {
+        "songs": songs,
+        "categories": categories,
+        "bars": bars,
+        "selected_category": category_filter,
+        "selected_bar": bar_filter,
+        "search": search,
+        "own_titles": own_titles,
+    }
+    return render(request, "kuzantiv_karaoke/catalog.html", context)
+
+
+@login_required
+def add_to_my_songs(request, pk):
+    """Скопировать заготовку из каталога в личный список."""
+    if request.method != "POST":
+        return redirect("karaoke:karaoke_catalog_list")
+
+    song = get_object_or_404(Song, pk=pk, is_catalog=True)
+    already = Song.objects.filter(
+        user=request.user, title=song.title, artist=song.artist
+    ).exists()
+    if already:
+        messages.info(request, f"«{song.title}» уже есть в вашем списке.")
+        return redirect("karaoke:karaoke_catalog_list")
+
+    copy = Song.objects.create(
+        user=request.user,
+        title=song.title,
+        artist=song.artist,
+        lyrics=song.lyrics,
+        video_url=song.video_url,
+        key=song.key,
+        difficulty=song.difficulty,
+        rating=song.rating,
+        is_private=False,
+        is_catalog=False,
+    )
+    copy.categories.set(song.categories.all())
+    copy.bars.set(song.bars.all())
+    messages.success(request, f"«{song.title}» добавлена в ваш список!")
+    return redirect("karaoke:karaoke_song_detail", pk=copy.pk)
+
+
+@login_required
+def add_catalog_song(request):
+    if request.method == "POST":
+        form = CatalogSongForm(request.POST)
+        if form.is_valid():
+            song = form.save(commit=False)
+            song.user = None
+            song.is_catalog = True
+            song.is_private = False
+            song.save()
+            form.save_m2m()
+            messages.success(request, f"Песня «{song.title}» добавлена в каталог!")
+            return redirect("karaoke:karaoke_catalog_detail", pk=song.pk)
+    else:
+        form = CatalogSongForm()
+    return render(request, "kuzantiv_karaoke/catalog_form.html", {"form": form, "mode": "add"})
+
+
+@login_required
+def edit_catalog_song(request, pk):
+    song = get_object_or_404(Song, pk=pk, is_catalog=True)
+    if request.method == "POST":
+        form = CatalogSongForm(request.POST, instance=song)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Песня в каталоге обновлена.")
+            return redirect("karaoke:karaoke_catalog_detail", pk=song.pk)
+    else:
+        form = CatalogSongForm(instance=song)
+    return render(request, "kuzantiv_karaoke/catalog_form.html", {"form": form, "mode": "edit", "song": song})
+
+
+@login_required
+def delete_catalog_song(request, pk):
+    song = get_object_or_404(Song, pk=pk, is_catalog=True)
+    if request.method == "POST":
+        song.delete()
+        messages.success(request, "Песня удалена из каталога.")
+        return redirect("karaoke:karaoke_catalog_list")
+    return render(request, "kuzantiv_karaoke/catalog_confirm_delete.html", {"song": song})
+
+
+@login_required
+def catalog_song_detail(request, pk):
+    song = get_object_or_404(Song, pk=pk, is_catalog=True)
+    return render(
+        request,
+        "kuzantiv_karaoke/catalog_detail.html",
+        {"song": song, "bars": song.bars.all()},
+    )
 
 
 @login_required
