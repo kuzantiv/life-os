@@ -22,7 +22,7 @@ jobs:
           # Вместо CONSOLE_ID нужно подставить ID вашей консоли.
           # Его можно получить, зайдя в Bash-консоль и выполнив команду 'tty'.
           # Обычно это число, например, 12345678.
-          curl -X POST "https://www.pythonanywhere.com/api/v0/user/$PA_USERNAME/consoles/CONSOLE_ID/send_input/" \
+          curl -X POST "https://www.pythonanywhere.com/api/v0/user/$PA_USERNAME/consoles/6/send_input/" \
                -H "Authorization: Token $PA_API_TOKEN" \
                -H "Content-Type: application/json" \
                -d '{"input": "cd /home/kuzantiv/life-os && git pull origin main\n"}'
