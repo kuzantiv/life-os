@@ -1,0 +1,57 @@
+{% extends 'kuzantiv_karaoke/base.html' %}
+
+{% block title %}{{ song.artist }} — {{ song.title }} — Каталог{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+            <h3 class="mb-0">{{ song.title }}</h3>
+            <span class="text-muted">{{ song.artist }}</span>
+        </div>
+        <div class="d-flex gap-2">
+            {% if not song.has_copy %}
+            <form method="post" action="{% url 'karaoke:karaoke_add_to_mine' song.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-success">+ Добавить себе</button>
+            </form>
+            {% endif %}
+            <a href="{% url 'karaoke:karaoke_catalog_edit' song.pk %}" class="btn btn-sm btn-outline-primary">✏️ Редактировать</a>
+            <form method="post" action="{% url 'karaoke:karaoke_catalog_delete' song.pk %}" onsubmit="return confirm('Удалить заготовку?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">🗑️ Удалить</button>
+            </form>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row mb-4">
+            <div class="col-md-3"><strong>Тональность:</strong> {{ song.key|default:"—" }}</div>
+            <div class="col-md-3"><strong>Сложность:</strong> {{ song.difficulty }}/5</div>
+            <div class="col-md-3"><strong>Оценка:</strong> ⭐ {{ song.rating }}/5</div>
+            <div class="col-md-3"><strong>Тип:</strong> <span class="badge bg-warning text-dark">📚 Заготовка</span></div>
+        </div>
+
+        {% if song.categories.exists %}
+        <h6>Категории:</h6>
+        <p>
+            {% for cat in song.categories.all %}
+            <span class="badge bg-light text-dark border me-1">{{ cat.icon }} {{ cat.name }}</span>
+            {% endfor %}
+        </p>
+        {% endif %}
+
+        {% if song.video_url %}
+        <h6>Видео:</h6>
+        <p><a href="{{ song.video_url }}" target="_blank" class="btn btn-sm btn-danger"><i class="fab fa-youtube"></i> Смотреть видео</a></p>
+        {% endif %}
+
+        {% if song.lyrics %}
+        <h6 class="mt-4">Текст песни:</h6>
+        <pre class="bg-light p-3 rounded" style="white-space: pre-wrap; font-family: inherit;">{{ song.lyrics }}</pre>
+        {% endif %}
+    </div>
+    <div class="card-footer">
+        <a href="{% url 'karaoke:karaoke_catalog_list' %}" class="btn btn-secondary">← К каталогу</a>
+    </div>
+</div>
+{% endblock %}

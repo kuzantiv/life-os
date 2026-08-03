@@ -1,0 +1,85 @@
+{% extends 'kuzantiv_karaoke/base.html' %}
+
+{% block title %}Каталог — Кузантив Караоке{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>📚 Каталог песен</h2>
+    <a href="{% url 'karaoke:karaoke_catalog_add' %}" class="btn btn-primary">+ Добавить заготовку</a>
+</div>
+<p class="text-muted">Общие заготовки. Добавьте песню себе в список — сможете её редактировать и петь.</p>
+
+<form method="get" class="card card-body mb-4">
+    <div class="row g-2">
+        <div class="col-md-4">
+            <input type="text" name="q" value="{{ search }}" class="form-control" placeholder="Поиск по названию или исполнителю...">
+        </div>
+        <div class="col-md-3">
+            <select name="category" class="form-control" onchange="this.form.submit()">
+                <option value="">Все категории</option>
+                {% for cat in categories %}
+                <option value="{{ cat.id }}" {% if selected_category == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.icon }} {{ cat.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select name="bar" class="form-control" onchange="this.form.submit()">
+                <option value="">Все бары</option>
+                {% for bar in bars %}
+                <option value="{{ bar.id }}" {% if selected_bar == bar.id|stringformat:"s" %}selected{% endif %}>{{ bar.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-outline-primary">Фильтр</button>
+        </div>
+    </div>
+</form>
+
+{% if songs %}
+<div class="row g-3">
+    {% for song in songs %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card song-card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h5 class="card-title mb-1">{{ song.title }}</h5>
+                        <h6 class="card-subtitle text-muted mb-2">{{ song.artist }}</h6>
+                    </div>
+                    <span class="badge bg-warning text-dark" title="Заготовка каталога">📚</span>
+                </div>
+                <div class="mb-2">
+                    {% for cat in song.categories.all|slice:":4" %}
+                    <span class="badge bg-light text-dark border me-1">{{ cat.icon }} {{ cat.name }}</span>
+                    {% endfor %}
+                </div>
+                <div class="d-flex align-items-center text-muted small mb-3">
+                    {% if song.key %}<span class="me-3">🎼 {{ song.key }}</span>{% endif %}
+                    <span class="me-3">Сложность: {{ song.difficulty }}/5</span>
+                    <span>⭐ {{ song.rating }}/5</span>
+                </div>
+                <div class="d-flex gap-2">
+                    {% if song.has_copy %}
+                    <span class="btn btn-sm btn-success disabled">✓ У вас есть</span>
+                    {% else %}
+                    <form method="post" action="{% url 'karaoke:karaoke_add_to_mine' song.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-success">+ Добавить себе</button>
+                    </form>
+                    {% endif %}
+                    <a href="{% url 'karaoke:karaoke_catalog_detail' song.pk %}" class="btn btn-sm btn-outline-primary">Подробнее</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center text-muted py-5">
+    <h4>В каталоге пока пусто</h4>
+    <p>Добавьте первую заготовку — и она появится здесь.</p>
+    <a href="{% url 'karaoke:karaoke_catalog_add' %}" class="btn btn-primary">+ Добавить заготовку</a>
+</div>
+{% endif %}
+{% endblock %}

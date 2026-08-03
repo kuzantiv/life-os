@@ -6,6 +6,12 @@ app_name = "karaoke"
 
 urlpatterns = [
     path("", views.song_list, name="karaoke_song_list"),
+    path("catalog/", views.catalog_list, name="karaoke_catalog_list"),
+    path("catalog/add/", views.add_catalog_song, name="karaoke_catalog_add"),
+    path("catalog/<int:pk>/", views.catalog_song_detail, name="karaoke_catalog_detail"),
+    path("catalog/<int:pk>/edit/", views.edit_catalog_song, name="karaoke_catalog_edit"),
+    path("catalog/<int:pk>/delete/", views.delete_catalog_song, name="karaoke_catalog_delete"),
+    path("song/<int:pk>/add-to-mine/", views.add_to_my_songs, name="karaoke_add_to_mine"),
     path("song/add/", views.add_song, name="karaoke_song_add"),
     path("song/<int:pk>/", views.song_detail, name="karaoke_song_detail"),
     path("song/<int:pk>/sing/", views.song_sing, name="karaoke_song_sing"),
