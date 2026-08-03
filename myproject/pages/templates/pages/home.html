@@ -47,7 +47,12 @@
         <footer class="text-center mt-5">
             <small class="text-muted">
                 {% if user.is_authenticated %}
-                    <a href="{% url 'logout' %}">Выйти ({{ user.username }})</a>
+                    <form action="{% url 'logout' %}" method="post" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-link p-0 border-0 align-baseline">
+                            Выйти ({{ user.username }})
+                        </button>
+                    </form>
                 {% else %}
                     <a href="{% url 'login' %}">Войти</a>
                 {% endif %}
