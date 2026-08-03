@@ -1,0 +1,33 @@
+name: Deploy to PythonAnywhere
+
+on:
+  push:
+    branches:
+      - main  # или master, если ваш основной ветка называется master
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Update code and reload app on PythonAnywhere
+        env:
+          PA_API_TOKEN: ${{ secrets.PA_API_TOKEN }}
+          PA_USERNAME: "kuzantiv"
+        run: |
+          # 1. Отправляем команду 'git pull' в консоль PythonAnywhere
+          # Вместо CONSOLE_ID нужно подставить ID вашей консоли.
+          # Его можно получить, зайдя в Bash-консоль и выполнив команду 'tty'.
+          # Обычно это число, например, 12345678.
+          curl -X POST "https://www.pythonanywhere.com/api/v0/user/$PA_USERNAME/consoles/CONSOLE_ID/send_input/" \
+               -H "Authorization: Token $PA_API_TOKEN" \
+               -H "Content-Type: application/json" \
+               -d '{"input": "cd /home/kuzantiv/life-os && git pull origin main\n"}'
+
+          # 2. Перезагружаем веб-приложение
+          curl -X POST "https://www.pythonanywhere.com/api/v0/user/$PA_USERNAME/webapps/$PA_USERNAME.pythonanywhere.com/reload/" \
+               -H "Authorization: Token $PA_API_TOKEN" \
+               -H "Content-Type: application/json"
