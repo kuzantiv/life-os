@@ -11,7 +11,15 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
-from .access import _can_read, _can_write, _is_admin, _visible_files, _visible_folders
+from .access import (
+    _can_read,
+    _can_read_file,
+    _can_write,
+    _can_write_file,
+    _is_admin,
+    _visible_files,
+    _visible_folders,
+)
 from .models import AccessGrant, File, Folder, PublicLink, _storage_path
 from .sync import sync_disk
 
@@ -179,11 +187,17 @@ def revoke_access(request, pk):
 
 
 @login_required
-def file_upload(request, folder_id):
-    folder = _folder_from_user(folder_id, request.user)
-    if not _can_write(folder, request.user):
+def file_upload(request, folder_id=0):
+    """Загрузка файла. folder_id=0 — корень хранилища."""
+    folder = None
+    if folder_id:
+        folder = _folder_from_user(folder_id, request.user)
+        if not _can_write(folder, request.user):
+            messages.error(request, "Нет прав на загрузку файлов.")
+            return redirect("file_server:folder_detail", pk=folder.pk)
+    elif not _can_write(None, request.user):
         messages.error(request, "Нет прав на загрузку файлов.")
-        return redirect("file_server:folder_detail", pk=folder.pk)
+        return redirect("file_server:index")
 
     if request.method == "POST" and request.FILES.get("file"):
         uploaded = request.FILES["file"]
@@ -204,13 +218,15 @@ def file_upload(request, folder_id):
         messages.success(request, f"Файл «{uploaded.name}» загружен.")
     else:
         messages.error(request, "Выберите файл.")
-    return redirect("file_server:folder_detail", pk=folder.pk)
+    if folder:
+        return redirect("file_server:folder_detail", pk=folder.pk)
+    return redirect("file_server:index")
 
 
 @login_required
 def file_download(request, pk):
     file_obj = get_object_or_404(File, pk=pk)
-    if not _can_read(file_obj.folder, request.user):
+    if not _can_read_file(file_obj, request.user):
         raise Http404("Нет доступа к файлу")
     if file_obj.is_deleted:
         raise Http404("Файл в корзине")
@@ -249,7 +265,7 @@ def _serve_file(file_obj, request, attachment=False):
 @login_required
 def file_preview(request, pk):
     file_obj = get_object_or_404(File, pk=pk)
-    if not _can_read(file_obj.folder, request.user):
+    if not _can_read_file(file_obj, request.user):
         raise Http404("Нет доступа к файлу")
     if file_obj.is_deleted:
         raise Http404("Файл в корзине")
@@ -260,7 +276,7 @@ def file_preview(request, pk):
 def file_stream(request, pk):
     """Стриминг видео/аудио с поддержкой Range-запросов."""
     file_obj = get_object_or_404(File, pk=pk)
-    if not _can_read(file_obj.folder, request.user):
+    if not _can_read_file(file_obj, request.user):
         raise Http404("Нет доступа к файлу")
     if file_obj.is_deleted:
         raise Http404("Файл в корзине")
@@ -308,17 +324,24 @@ def file_stream(request, pk):
 @login_required
 def file_rename(request, pk):
     file_obj = get_object_or_404(File, pk=pk)
-    if not _can_write(file_obj.folder, request.user):
+    if not _can_write_file(file_obj, request.user):
         messages.error(request, "Нет прав на переименование.")
-        return redirect("file_server:folder_detail", pk=file_obj.folder_id)
+        return _file_redirect(file_obj)
     if request.method == "POST":
         name = request.POST.get("name", "").strip()
         if name:
             file_obj.name = name
             file_obj.save()
             messages.success(request, "Файл переименован.")
-        return redirect("file_server:folder_detail", pk=file_obj.folder_id)
+        return _file_redirect(file_obj)
     return render(request, "file_server/file_rename.html", {"file": file_obj})
+
+
+def _file_redirect(file_obj):
+    """Куда вернуться после действия с файлом."""
+    if file_obj.folder_id:
+        return redirect("file_server:folder_detail", pk=file_obj.folder_id)
+    return redirect("file_server:index")
 
 
 def _move_to_trash(file_obj, user):
@@ -330,12 +353,12 @@ def _move_to_trash(file_obj, user):
 @login_required
 def file_delete(request, pk):
     file_obj = get_object_or_404(File, pk=pk)
-    if not _can_write(file_obj.folder, request.user):
+    if not _can_write_file(file_obj, request.user):
         messages.error(request, "Нет прав на удаление.")
-        return redirect("file_server:folder_detail", pk=file_obj.folder_id)
+        return _file_redirect(file_obj)
     _move_to_trash(file_obj, request.user)
     messages.success(request, f"Файл «{file_obj.name}» перемещён в корзину.")
-    return redirect("file_server:folder_detail", pk=file_obj.folder_id)
+    return _file_redirect(file_obj)
 
 
 @login_required
@@ -376,7 +399,7 @@ def file_purge(request, pk):
 @login_required
 def file_link_create(request, pk):
     file_obj = get_object_or_404(File, pk=pk)
-    if not _can_read(file_obj.folder, request.user):
+    if not _can_read_file(file_obj, request.user):
         raise Http404("Нет доступа к файлу")
     if file_obj.is_deleted:
         raise Http404("Файл в корзине")
@@ -389,13 +412,13 @@ def file_link_create(request, pk):
                 expires_at = timezone.now() + timedelta(days=int(expires_days))
             except ValueError:
                 messages.error(request, "Некорректный срок действия.")
-                return redirect("file_server:folder_detail", pk=file_obj.folder_id)
+                return _file_redirect(file_obj)
         link = PublicLink.objects.create(
             file=file_obj, created_by=request.user, expires_at=expires_at
         )
         url = request.build_absolute_uri(reverse("file_server:public_link", args=[link.token]))
         messages.success(request, f"Ссылка создана: {url}")
-        return redirect("file_server:folder_detail", pk=file_obj.folder_id)
+        return _file_redirect(file_obj)
 
     return render(request, "file_server/link_form.html", {"file": file_obj})
 

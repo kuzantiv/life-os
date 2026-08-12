@@ -14,6 +14,7 @@ urlpatterns = [
     path("folder/<int:pk>/grant/", views.grant_access, name="grant_access"),
     path("folder/<int:pk>/revoke/", views.revoke_access, name="revoke_access"),
     path("upload/<int:folder_id>/", views.file_upload, name="file_upload"),
+    path("upload/", views.file_upload, name="file_upload_root"),
     path("file/<int:pk>/download/", views.file_download, name="file_download"),
     path("file/<int:pk>/preview/", views.file_preview, name="file_preview"),
     path("file/<int:pk>/stream/", views.file_stream, name="file_stream"),

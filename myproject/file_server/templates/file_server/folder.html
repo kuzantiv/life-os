@@ -23,8 +23,8 @@
             <input type="hidden" name="parent" value="{% if folder %}{{ folder.pk }}{% endif %}">
             <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#newFolderModal">📂 Новая папка</button>
         </form>
-        {% if folder %}
-        <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadModal">⬆ Загрузить</button>
+        {% if can_write %}
+        <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadModal">⬆ Загрузить файл</button>
         {% endif %}
         {% if is_admin %}
         <a href="{% url 'file_server:sync' %}" class="btn btn-sm btn-outline-success" title="Добавить файлы, положенные в хранилище напрямую">🔄 С диска</a>
@@ -55,13 +55,11 @@
         </div>
     </div>
 </div>
-{% endif %}
 
-{% if can_write and folder %}
 <div class="modal fade" id="uploadModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form method="post" action="{% url 'file_server:file_upload' folder.pk %}" enctype="multipart/form-data">
+            <form method="post" action="{% if folder %}{% url 'file_server:file_upload' folder.pk %}{% else %}{% url 'file_server:file_upload_root' %}{% endif %}" enctype="multipart/form-data">
                 {% csrf_token %}
                 <div class="modal-header">
                     <h5 class="modal-title">Загрузить файл</h5>
@@ -89,7 +87,9 @@
 {% endif %}
 
 {% if not folders and not files %}
-<p class="text-muted">Папка пуста.</p>
+<div class="alert alert-info">
+    Папка пуста. {% if can_write %}Нажмите <b>«⬆ Загрузить файл»</b>, чтобы добавить файл, или <b>«📂 Новая папка»</b> для создания папки.{% else %}Попросите владельца выдать вам доступ к папке.{% endif %}
+</div>
 {% endif %}
 {% if folders %}
 <h5 class="mt-3">Папки</h5>

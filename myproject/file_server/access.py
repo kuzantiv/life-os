@@ -57,7 +57,34 @@ def _visible_folders(user, root=None):
 
 def _visible_files(folder, user):
     if folder is None:
-        return File.objects.none()
+        # Корень хранилища: файлы без папки. Админ видит все,
+        # остальные — только свои загрузки.
+        qs = File.objects.filter(folder__isnull=True, deleted_at__isnull=True)
+        if not _is_admin(user):
+            qs = qs.filter(uploaded_by=user)
+        return qs
     if _can_read(folder, user):
         return folder.files.filter(deleted_at__isnull=True)
     return File.objects.none()
+
+
+def _file_access(file_obj, user):
+    """Доступ к конкретному файлу ('read'/'write'/None).
+
+    Файлы в корне: админ и загрузивший имеют полный доступ.
+    """
+    if file_obj.folder_id is None:
+        if _is_admin(user):
+            return "write"
+        if file_obj.uploaded_by_id == user.id:
+            return "write"
+        return None
+    return _folder_access(file_obj.folder, user)
+
+
+def _can_read_file(file_obj, user):
+    return _file_access(file_obj, user) is not None
+
+
+def _can_write_file(file_obj, user):
+    return _file_access(file_obj, user) == "write"

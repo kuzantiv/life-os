@@ -222,6 +222,58 @@ class FileTests(FileServerTestCase):
         self.assertFalse(File.objects.filter(pk=self.file.pk).exists())
         self.assertFalse(path.exists())
 
+    def test_upload_to_root(self):
+        self.client.force_login(self.admin)
+        uploaded = SimpleUploadedFile("корень.txt", b"root", content_type="text/plain")
+        response = self.client.post(
+            reverse("file_server:file_upload_root"), {"file": uploaded}
+        )
+        self.assertEqual(response.status_code, 302)
+        file_obj = File.objects.get(name="корень.txt")
+        self.assertIsNone(file_obj.folder)
+        self.assertEqual(_storage_path(file_obj.storage_name).read_bytes(), b"root")
+
+    def test_upload_to_root_forbidden_for_regular_user(self):
+        self.client.force_login(self.bob)
+        uploaded = SimpleUploadedFile("x.txt", b"x", content_type="text/plain")
+        response = self.client.post(
+            reverse("file_server:file_upload_root"), {"file": uploaded}
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(File.objects.filter(name="x.txt").exists())
+
+    def test_index_shows_root_files_to_admin(self):
+        root_file = File.objects.create(
+            folder=None,
+            name="в_корне.txt",
+            storage_name="ff" + "c" * 30,
+            size=1,
+            uploaded_by=self.admin,
+        )
+        path = _storage_path(root_file.storage_name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"r")
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("file_server:index"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "в_корне.txt")
+
+    def test_index_does_not_show_others_root_files(self):
+        root_file = File.objects.create(
+            folder=None,
+            name="секрет.txt",
+            storage_name="ee" + "d" * 30,
+            size=1,
+            uploaded_by=self.admin,
+        )
+        path = _storage_path(root_file.storage_name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"r")
+        self.client.force_login(self.bob)
+        response = self.client.get(reverse("file_server:index"))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "секрет.txt")
+
 
 class PublicLinkTests(FileServerTestCase):
     def test_public_link_downloads_without_login(self):

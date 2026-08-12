@@ -54,8 +54,11 @@ class File(models.Model):
     folder = models.ForeignKey(
         Folder,
         on_delete=models.CASCADE,
+        null=True,
+        blank=True,
         related_name="files",
         verbose_name="Папка",
+        help_text="Пусто — файл лежит в корне хранилища.",
     )
     name = models.CharField(max_length=255, verbose_name="Название")
     storage_name = models.CharField(
