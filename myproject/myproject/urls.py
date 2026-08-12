@@ -25,6 +25,7 @@ urlpatterns = [
     path("", include("pages.urls")),
     path("expenses/", include("expenses.urls")),
     path("karaoke/", include("kuzantiv_karaoke.urls")),
+    path("files/", include("file_server.urls")),
     path("telegram/", include("telegram_bot.urls")),
     path(
         "accounts/login/",

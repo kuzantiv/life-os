@@ -1,0 +1,17 @@
+{% extends "file_server/base.html" %}
+
+{% block title %}Публичная ссылка{% endblock %}
+
+{% block content %}
+<h3>Публичная ссылка: {{ file.name }}</h3>
+<p class="text-muted">Любой, у кого есть ссылка, сможет скачать файл без авторизации.</p>
+<form method="post">
+    {% csrf_token %}
+    <div class="mb-3">
+        <label class="form-label">Срок действия (дней)</label>
+        <input type="number" name="expires_days" class="form-control" placeholder="Оставьте пустым — без ограничения" min="1">
+    </div>
+    <button type="submit" class="btn btn-primary">Создать ссылку</button>
+    <a href="{% url 'file_server:folder_detail' file.folder_id %}" class="btn btn-secondary">Отмена</a>
+</form>
+{% endblock %}

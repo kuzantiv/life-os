@@ -1,0 +1,48 @@
+{% extends "file_server/base.html" %}
+
+{% block title %}{{ file.name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'file_server:index' %}">📁 Файлы</a></li>
+        <li class="breadcrumb-item active">{{ file.name }}</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h3 class="mb-0">{{ file.name }}</h3>
+    <div>
+        <a href="{% url 'file_server:file_download' file.pk %}" class="btn btn-sm btn-primary">⬇ Скачать</a>
+        {% if file.kind == "video" or file.kind == "audio" %}
+        <a href="{% url 'file_server:file_stream' file.pk %}" class="btn btn-sm btn-outline-secondary" target="_blank">▶ Поток</a>
+        {% endif %}
+        <a href="{% url 'file_server:file_link_create' file.pk %}" class="btn btn-sm btn-outline-secondary">🔗 Ссылка</a>
+        <a href="{% url 'file_server:folder_detail' file.folder_id %}" class="btn btn-sm btn-outline-secondary">← Назад</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if file.kind == "image" %}
+        <img src="{% url 'file_server:file_stream' file.pk %}" class="img-fluid mx-auto d-block" alt="{{ file.name }}">
+        {% elif file.kind == "video" %}
+        <video controls class="w-100">
+            <source src="{% url 'file_server:file_stream' file.pk %}" type="{{ file.content_type }}">
+            Ваш браузер не поддерживает видео.
+        </video>
+        {% elif file.kind == "audio" %}
+        <audio controls class="w-100">
+            <source src="{% url 'file_server:file_stream' file.pk %}" type="{{ file.content_type }}">
+        </audio>
+        {% elif file.kind == "pdf" %}
+        <iframe src="{% url 'file_server:file_stream' file.pk %}" class="w-100" style="height: 70vh;" title="{{ file.name }}"></iframe>
+        {% elif file.kind == "text" %}
+        <iframe src="{% url 'file_server:file_stream' file.pk %}" class="w-100" style="height: 60vh;" title="{{ file.name }}"></iframe>
+        {% else %}
+        <p class="text-muted">Предпросмотр недоступен для этого типа файла.</p>
+        <a href="{% url 'file_server:file_download' file.pk %}" class="btn btn-primary">⬇ Скачать</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

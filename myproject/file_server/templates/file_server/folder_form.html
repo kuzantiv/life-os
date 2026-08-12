@@ -1,0 +1,17 @@
+{% extends "file_server/base.html" %}
+
+{% block title %}Новая папка{% endblock %}
+
+{% block content %}
+<h3>Новая папка</h3>
+<form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="parent" value="{% if parent %}{{ parent.pk }}{% endif %}">
+    <div class="mb-3">
+        <label class="form-label">Название</label>
+        <input type="text" name="name" class="form-control" required autofocus>
+    </div>
+    <button type="submit" class="btn btn-primary">Создать</button>
+    <a href="{% url 'file_server:index' %}" class="btn btn-secondary">Отмена</a>
+</form>
+{% endblock %}
