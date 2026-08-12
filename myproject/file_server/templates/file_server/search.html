@@ -1,0 +1,49 @@
+{% extends "file_server/base.html" %}
+
+{% block title %}Поиск{% endblock %}
+
+{% block content %}
+<h3>🔍 Поиск файлов</h3>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-12 col-md-8">
+        <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Название файла" autofocus>
+    </div>
+    <div class="col-12 col-md-4">
+        <button type="submit" class="btn btn-primary w-100">Найти</button>
+    </div>
+</form>
+
+{% if query %}
+    {% if results %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle bg-white">
+            <thead>
+                <tr>
+                    <th>Название</th>
+                    <th>Размер</th>
+                    <th class="d-none d-md-table-cell">Папка</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for file in results %}
+                <tr>
+                    <td><a href="{% url 'file_server:file_preview' file.pk %}">{{ file.name }}</a></td>
+                    <td class="text-nowrap">{{ file.size|filesizeformat }}</td>
+                    <td class="d-none d-md-table-cell text-muted">
+                        <a href="{% url 'file_server:folder_detail' file.folder_id %}">{{ file.folder.path }}</a>
+                    </td>
+                    <td class="text-end">
+                        <a href="{% url 'file_server:file_download' file.pk %}" class="btn btn-sm btn-outline-secondary">⬇</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted">Ничего не найдено.</p>
+    {% endif %}
+{% endif %}
+{% endblock %}

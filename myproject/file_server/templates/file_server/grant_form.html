@@ -1,0 +1,54 @@
+{% extends "file_server/base.html" %}
+
+{% block title %}Доступ к папке{% endblock %}
+
+{% block content %}
+<h3>Доступ: {{ folder.name }}</h3>
+
+<h5 class="mt-3">Текущие права</h5>
+{% if grants %}
+<table class="table bg-white">
+    <thead>
+        <tr><th>Пользователь</th><th>Уровень</th><th></th></tr>
+    </thead>
+    <tbody>
+        {% for grant in grants %}
+        <tr>
+            <td>{{ grant.user.username }}</td>
+            <td>{% if grant.level == "write" %}Чтение и запись{% else %}Чтение{% endif %}</td>
+            <td class="text-end">
+                <form method="post" action="{% url 'file_server:revoke_access' folder.pk %}" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="grant_id" value="{{ grant.pk }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Отозвать</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="text-muted">Права пока не выданы (админ имеет полный доступ).</p>
+{% endif %}
+
+<h5 class="mt-4">Выдать доступ</h5>
+<form method="post">
+    {% csrf_token %}
+    <div class="row g-2">
+        <div class="col-12 col-md-5">
+            <input type="text" name="username" class="form-control" placeholder="Имя пользователя" required>
+        </div>
+        <div class="col-12 col-md-4">
+            <select name="level" class="form-select">
+                <option value="read">Чтение</option>
+                <option value="write">Чтение и запись</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-3">
+            <button type="submit" class="btn btn-primary w-100">Выдать</button>
+        </div>
+    </div>
+</form>
+
+<a href="{% url 'file_server:folder_detail' folder.pk %}" class="btn btn-secondary mt-3">← Назад</a>
+{% endblock %}
