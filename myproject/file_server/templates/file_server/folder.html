@@ -26,6 +26,9 @@
         {% if folder %}
         <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadModal">⬆ Загрузить</button>
         {% endif %}
+        {% if is_admin %}
+        <a href="{% url 'file_server:sync' %}" class="btn btn-sm btn-outline-success" title="Добавить файлы, положенные в хранилище напрямую">🔄 С диска</a>
+        {% endif %}
     </div>
     {% endif %}
 </div>
@@ -88,7 +91,6 @@
 {% if not folders and not files %}
 <p class="text-muted">Папка пуста.</p>
 {% endif %}
-
 {% if folders %}
 <h5 class="mt-3">Папки</h5>
 <div class="row">

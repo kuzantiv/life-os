@@ -13,6 +13,18 @@ from django.utils import timezone
 
 from .access import _can_read, _can_write, _is_admin, _visible_files, _visible_folders
 from .models import AccessGrant, File, Folder, PublicLink, _storage_path
+from .sync import sync_disk
+
+
+@login_required
+def sync_from_disk(request):
+    """Импортировать файлы, положенные в хранилище напрямую с диска."""
+    imported = sync_disk(owner=request.user)
+    if imported:
+        messages.success(request, f"Импортировано с диска: {len(imported)} файл(ов).")
+    else:
+        messages.info(request, "Новых файлов на диске нет.")
+    return redirect("file_server:index")
 
 
 def _folder_from_user(folder, user):

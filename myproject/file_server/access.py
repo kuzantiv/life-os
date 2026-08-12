@@ -6,11 +6,17 @@ def _is_admin(user):
 
 
 def _folder_access(folder, user):
-    """Вернуть уровень доступа ('read'/'write'/None) для папки с учётом наследования."""
+    """Вернуть уровень доступа ('read'/'write'/None) для папки с учётом наследования.
+
+    Владелец папки всегда имеет запись, далее проверяются выданные права
+    (наследуются от родительских папок).
+    """
     if _is_admin(user):
         return "write"
     node = folder
     while node is not None:
+        if node.owner_id == user.id:
+            return "write"
         grant = AccessGrant.objects.filter(folder=node, user=user).first()
         if grant:
             return grant.level
@@ -32,9 +38,12 @@ def _visible_folders(user, root=None):
         qs = Folder.objects.all()
         return qs.filter(parent=root) if root is not None else qs.filter(parent=None)
 
-    granted_ids = set(AccessGrant.objects.filter(user=user).values_list("folder_id", flat=True))
+    granted_ids = set(
+        AccessGrant.objects.filter(user=user).values_list("folder_id", flat=True)
+    )
+    owned_ids = set(Folder.objects.filter(owner=user).values_list("id", flat=True))
     visible = set()
-    for fid in granted_ids:
+    for fid in granted_ids | owned_ids:
         node = Folder.objects.filter(pk=fid).first()
         while node is not None:
             visible.add(node.id)

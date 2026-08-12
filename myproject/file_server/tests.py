@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from .models import _storage_path
 from .models import AccessGrant, File, Folder, PublicLink
+from .sync import sync_disk
 
 TEST_ROOT = "C:\\LifeOS-Files-test"
 
@@ -243,6 +244,66 @@ class PublicLinkTests(FileServerTestCase):
             reverse("file_server:public_link", args=[link.token])
         )
         self.assertEqual(response.status_code, 404)
+
+
+class SyncTests(FileServerTestCase):
+    def test_sync_imports_file_from_root(self):
+        from django.conf import settings
+
+        root = settings.FILE_SERVER_ROOT
+        root.mkdir(parents=True, exist_ok=True)
+        dropped = root / "фильм.mp4"
+        dropped.write_bytes(b"abc")
+
+        imported = sync_disk(owner=self.admin)
+
+        self.assertEqual(imported, ["фильм.mp4"])
+        file_obj = File.objects.get(name="фильм.mp4")
+        self.assertFalse(dropped.exists())
+        self.assertEqual(_storage_path(file_obj.storage_name).read_bytes(), b"abc")
+
+    def test_sync_skips_known_files(self):
+        from django.conf import settings
+
+        root = settings.FILE_SERVER_ROOT
+        root.mkdir(parents=True, exist_ok=True)
+        (root / "новый.txt").write_bytes(b"x")
+        sync_disk(owner=self.admin)
+        imported = sync_disk(owner=self.admin)
+        self.assertEqual(imported, [])
+
+    def test_sync_creates_folder_structure(self):
+        from django.conf import settings
+
+        root = settings.FILE_SERVER_ROOT
+        sub = root / "Документы" / "Счета"
+        sub.mkdir(parents=True, exist_ok=True)
+        (sub / "счёт.pdf").write_bytes(b"%PDF")
+
+        sync_disk(owner=self.admin)
+
+        file_obj = File.objects.get(name="счёт.pdf")
+        self.assertEqual(file_obj.folder.name, "Счета")
+        self.assertEqual(file_obj.folder.parent.name, "Документы")
+
+    def test_owner_has_implicit_write_access(self):
+        self.client.force_login(self.alice)
+        owned = Folder.objects.create(name="Моё", owner=self.alice)
+        response = self.client.post(
+            reverse("file_server:folder_create"),
+            {"name": "Вложенная", "parent": owned.pk},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(
+            Folder.objects.filter(name="Вложенная", parent=owned).exists()
+        )
+
+    def test_owner_sees_own_folder_in_index(self):
+        self.client.force_login(self.bob)
+        Folder.objects.create(name="Бобик", owner=self.bob)
+        response = self.client.get(reverse("file_server:index"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Бобик")
 
 
 class SearchTests(FileServerTestCase):

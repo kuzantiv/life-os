@@ -6,6 +6,7 @@ app_name = "file_server"
 
 urlpatterns = [
     path("", views.index, name="index"),
+    path("sync/", views.sync_from_disk, name="sync"),
     path("folder/<int:pk>/", views.folder_detail, name="folder_detail"),
     path("folder/add/", views.folder_create, name="folder_create"),
     path("folder/<int:pk>/rename/", views.folder_rename, name="folder_rename"),
